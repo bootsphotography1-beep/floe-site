@@ -28,7 +28,7 @@ async function show() {
   const way = (at - DAY[i][0]) / (DAY[i + 1][0] - DAY[i][0]),
     t = Math.min(1, Math.max(0, (way - 0.3) / 0.4)), mix = t * t * (3 - 2 * t),
     near = DAY[i + (mix > 0.5)];
-  const words = new Date(2026, 0, 1, 0, at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  const hour = Math.floor(at / 60), words = `${hour % 12 || 12}:${String(at % 60).padStart(2, "0")} ${hour < 12 ? "AM" : "PM"}`;
   clock.value = words;
   time.setAttribute("aria-valuetext", words);
   time.style.setProperty("--sun", near[2]);
@@ -50,7 +50,6 @@ set.addEventListener("input", (e) => { if (e.target === time) ready(); show(); }
 set.addEventListener("submit", (e) => e.preventDefault());
 time.addEventListener("pointerenter", ready, { once: true });
 time.addEventListener("focus", ready, { once: true });
-show();
 
 // Each part begins when somebody gets there.
 function once(node, margin, go) {
