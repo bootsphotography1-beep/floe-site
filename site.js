@@ -2,13 +2,13 @@ const $ = (id) => document.getElementById(id), root = document.documentElement,
   still = matchMedia("(prefers-reduced-motion: reduce)").matches,
   S = "cubic-bezier(.65,0,.35,1)";
 
-// What nobody sees yet waits until the page itself is up.
-const later = (go) => { const soon = () => setTimeout(go, 1200); if (document.readyState === "complete") soon(); else addEventListener("load", soon); };
-
 // Each part begins when somebody gets there.
 function once(node, margin, go) {
   new IntersectionObserver((seen, o) => { if (seen.some((s) => s.isIntersecting)) { o.disconnect(); go(); } }, { rootMargin: margin }).observe(node);
 }
+
+// The water and everything under it start at the first scroll, or at once on a screen tall enough to show them.
+const below = (go) => { let on = false; const start = () => { if (!on) { on = true; go(); } }; addEventListener("scroll", start, { once: true, passive: true }); once($("sea"), "80px", start); };
 
 // The new tab: every place has five pictures of the day, taken in floe.
 const view = $("view"), set = $("set"), time = $("time"), clock = $("clock"), stage = $("stage"), look = $("look"), load = $("load"),
@@ -206,7 +206,7 @@ if (!still) {
       node.classList.remove(hides);
     }
   }, { rootMargin: "0px 0px -7% 0px" });
-  later(() => { for (const node of [...soft, ...lines, ...strips]) up.observe(node); });
+  below(() => { for (const node of [...soft, ...lines, ...strips]) up.observe(node); });
 }
 
-later(() => import("./marks.js").then((m) => m.default(still)));
+below(() => import("./marks.js").then((m) => m.default(still)));
