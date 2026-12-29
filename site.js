@@ -77,16 +77,21 @@ addEventListener("resize", slide);
 once(view, "400px", () => { awake = true; stage.classList.add("wait"); show(); });
 
 // The desk on the ice. It comes as a separate file, and only when it can be drawn and somebody is near.
-const step = (n) => [...load.children].forEach((mark, i) => mark.classList.toggle("on", i < n));
+let waiting = null;
+const step = (n) => { load.querySelectorAll("i").forEach((mark, i) => mark.classList.toggle("on", i < n)); if (waiting) waiting.level = n / 5; };
 function closer(yes) {
   look.toggleAttribute("data-in", yes);
   const [a, b] = look.querySelectorAll("b");
   a.ariaHidden = String(yes); b.ariaHidden = String(!yes);
 }
 async function build() {
+  const { sprite } = await sprites();
+  // The card is always light, so what is in it is too.
+  waiting ??= sprite(load.querySelector("canvas"), "desk", { night: false, cell: 4.6 });
   load.classList.add("on");
   // On a machine that cannot keep up, the picture is enough.
-  setTimeout(() => load.classList.remove("on"), 12000);
+  const done = () => { load.classList.remove("on"); setTimeout(() => waiting.end(), 400); };
+  setTimeout(done, 12000);
   try {
     step(1);
     const { default: make } = await import("./room.js");
@@ -94,16 +99,18 @@ async function build() {
     while (!shown) await new Promise((r) => setTimeout(r, 60));
     room = await make(stage, shown, { moved: closer, landed: () => burst(stage, 50, 50), lost: () => { room = null; look.classList.remove("on"); } });
     step(5);
-    setTimeout(() => load.classList.remove("on"), 420);
+    setTimeout(done, 420);
     room.set(shown);
     look.addEventListener("click", () => (room.inside ? room.back() : room.dive()));
     new IntersectionObserver((seen, o) => {
       if (!seen.some((s) => s.intersectionRatio > 0.45)) return;
       o.disconnect(); room.back(); setTimeout(() => look.classList.add("on"), 900);
     }, { threshold: [0, 0.5] }).observe(stage);
-  } catch { load.classList.remove("on"); }
+  } catch { done(); }
 }
-if (!still && !navigator.connection?.saveData && window.WebGL2RenderingContext) once(stage, "260px", build);
+// A phone with little memory, a slow line or data saver keeps the picture.
+const net = navigator.connection, small = matchMedia("(pointer: coarse)").matches && (navigator.deviceMemory <= 3 || navigator.hardwareConcurrency < 4);
+if (!still && !small && !net?.saveData && !/2g|3g/.test(net?.effectiveType) && window.WebGL2RenderingContext) once(stage, "260px", build);
 
 // A few marks fly off where something lands.
 function burst(box, x, y) {
@@ -181,6 +188,20 @@ function pages() {
   follow(desk, desk);
 }
 
+// What is drawn with characters comes once the water is there. Until then the graphics card is busy, and everything would wait for it.
+let drawn, afloat;
+const sprites = () => (drawn ??= import("./sprites.js").then((m) => { afloat = m.default(still, below); return m; }));
+const calm = window.requestIdleCallback ?? ((go) => setTimeout(go, 60)), start = async () => {
+  await Promise.allSettled(document.querySelector(".water").getAnimations().map((a) => a.finished));
+  await new Promise((go) => calm(go)); await sprites(); await afloat;
+  if (!still) document.querySelector(".perch").animate([{ transform: "translateY(72%)" }, { transform: "none" }], { duration: 1700, easing: S });
+};
+if (document.readyState === "complete") start(); else addEventListener("load", start, { once: true });
+async function flow(part) {
+  const { ribbon } = await sprites(), canvas = document.createElement("canvas");
+  canvas.className = "ribbon"; canvas.setAttribute("aria-hidden", "true"); part.append(canvas); ribbon(canvas);
+}
+
 if (!still) {
   again.hidden = false;
   again.addEventListener("click", play);
@@ -189,7 +210,7 @@ if (!still) {
   follow(document.querySelector(".hero"), document.querySelector(".tilt"), document.querySelector(".floe"));
 
   // What is below the first view floats up when it is reached, one after another.
-  const soft = document.querySelectorAll("section:not(.hero) :is(.intro>*,.first>*,.cells>div:not(.show,.first,.still)>*,.still>*,.day,.note,.again),#privacy>h2,footer>div,footer>p"),
+  const soft = document.querySelectorAll("section:not(.hero) :is(.intro>*,.first>*,.cells>div:not(.show,.first,.still)>*,.still>*,.day,.note,.again),footer>div,footer>p"),
     lines = document.querySelectorAll("section:not(.hero),footer"), strips = document.querySelectorAll(".strip");
   const up = new IntersectionObserver((seen) => {
     let i = 0;
@@ -198,7 +219,7 @@ if (!still) {
       if (!here) { if (r.top > 0 && !node.seen) node.classList.add(hides); continue; }
       up.unobserve(node); node.seen = true;
       if (!node.classList.contains(hides)) continue;
-      if (hides === "rule") node.classList.add("ruled");
+      if (hides === "rule") { node.classList.add("ruled"); flow(node); }
       if (hides === "rise") {
         node.classList.add("risen"); node.style.transitionDelay = `${Math.min(i++, 9) * 55}ms`;
         node.addEventListener("transitionend", () => { node.classList.remove("risen"); node.style.transitionDelay = ""; }, { once: true });

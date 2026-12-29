@@ -212,7 +212,9 @@ export default async function room(stage, first, { moved, landed, lost }) {
   function draw(now) {
     running = 0;
     if (dead) return;
-    if (now - last < 11 && now > last) return wake();
+    // Out on the water a phone needs 30 pictures a second, and all of them while the camera flies.
+    if (now - last < (phone && !long ? 30 : 11) && now > last) return wake();
+    if (phone) pace(now - last);
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; clock += dt;
     if (long) { const p = clamp((now - start) / long); k = lerp(from, to, ease(p)); if (p === 1) { long = 0; k = to; if (to === 1) arrive(); } }
     const soft = 1 - Math.exp(-dt * 6);
@@ -231,13 +233,23 @@ export default async function room(stage, first, { moved, landed, lost }) {
     renderer.render(scene, camera);
     wake();
   }
+  // A phone that cannot keep up gets a coarser picture, and then the still one.
+  let slow = 0, coarse = false;
+  function pace(ms) {
+    if (ms > 400) return;
+    slow = slow * 0.96 + (ms > 55 ? 1 : 0) * 0.04;
+    if (slow < 0.6) return;
+    slow = 0;
+    if (coarse) { dead = true; canvas.classList.remove("on"); moved(false); lost(); return; }
+    coarse = true; size();
+  }
   const wake = () => { if (!running && !dead && visible && !document.hidden && (long || !inside)) running = requestAnimationFrame(draw); };
   function arrive() { inside = true; canvas.classList.remove("on"); landed(); }
   function go(end, ms) { if (dead) return; from = k; to = end; long = ms; start = last = performance.now(); inside = false; canvas.classList.add("on"); moved(end === 1); wake(); }
 
   function size() {
     const w = stage.clientWidth, h = stage.clientHeight; if (!w) return;
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, phone ? 1.75 : 2)); renderer.setSize(w, h, false);
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, coarse ? 1 : phone ? 1.75 : 2)); renderer.setSize(w, h, false);
     camera.aspect = w / h; camera.updateProjectionMatrix(); if (!inside && !long) wake();
   }
   new ResizeObserver(size).observe(stage);
