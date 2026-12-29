@@ -1,3 +1,4 @@
+import { clock, phone } from "./sprites.js";
 // One mark, a short stroke of water, draws every texture on the page.
 // How long and how dark a mark is always says something: depth, order, or what is kept.
 const TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t,
@@ -12,20 +13,10 @@ function colors() {
   probe.remove();
 }
 
-// Everything that moves shares one loop, and only what is on screen is in it.
-const live = new Set(), all = new Map();
-let frame = 0, last = 0;
-function loop(t) {
-  // Slow water does not need more than about 70 pictures a second.
-  if (t - last < 11) { frame = requestAnimationFrame(loop); return; }
-  const dt = Math.min(0.05, (t - last) / 1000 || 0.016); last = t;
-  for (const it of live) { it.t += dt; it.draw(it.t, dt); }
-  frame = live.size && !document.hidden ? requestAnimationFrame(loop) : 0;
-}
-const wake = () => { if (!still && live.size && !frame && !document.hidden) { last = performance.now(); frame = requestAnimationFrame(loop); } };
+// Everything that moves is on the clock of the page, and only while it is on screen. A phone gets 30 pictures a second.
+const all = new Map(), pace = phone ? 33 : 11;
 const seen = new IntersectionObserver((list) => {
-  for (const { target, isIntersecting } of list) { const it = all.get(target); if (isIntersecting) { live.add(it); it.reach?.(); if (still) it.draw(it.t, 0); } else live.delete(it); }
-  wake();
+  for (const { target, isIntersecting } of list) { const it = all.get(target); if (!isIntersecting) clock.stop(it); else if (still) it.draw(it.t, 0); else clock.start(it); }
 });
 const sized = new ResizeObserver((list) => { for (const { target } of list) { const it = all.get(target); size(it); it.draw(it.t, 0); } });
 function size(it) {
@@ -34,7 +25,7 @@ function size(it) {
   it.w = w; it.h = h; it.c.setTransform(ratio, 0, 0, ratio, 0, 0); it.fit?.();
 }
 function add(canvas, it) {
-  Object.assign(it, { canvas, c: canvas.getContext("2d"), t: it.t ?? 3 });
+  Object.assign(it, { canvas, c: canvas.getContext("2d"), t: it.t ?? 3, last: 0, every: pace });
   all.set(canvas, it);
   if (!still) canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, easing: "cubic-bezier(.65,0,.35,1)" });
   sized.observe(canvas); seen.observe(canvas);
@@ -228,6 +219,8 @@ async function shape(box) {
   let hand = null, press = 0, hold = 0;
   const it = add(canvas, {
     draw(t, dt) {
+      // Under a finger the letters answer at once.
+      it.every = hand ? 11 : pace; dt = Math.min(0.034, dt);
       const { c, w, h } = it, pad = w < 600 ? 10 : Math.min(26, w * 0.03), gap = w < 600 ? 5 : 7, W = w - pad * 2, H = h - pad * 2;
       press += ((hold ? 1.35 : hand ? 0.9 : 0.55) - press) * Math.min(1, dt * 9);
       const x = hand ? hand.x : 0.5 + 0.42 * Math.sin(t * 0.43), y = hand ? hand.y : 0.5 + 0.4 * Math.sin(t * 0.31 + 1);
@@ -273,5 +266,4 @@ export default function start(reduced) {
   const next = () => { jobs.shift()(); if (jobs.length) (window.requestIdleCallback || setTimeout)(next, window.requestIdleCallback ? { timeout: 200 } : 16); };
   next();
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { colors(); for (const it of all.values()) it.draw(it.t, 0); });
-  document.addEventListener("visibilitychange", wake);
 }

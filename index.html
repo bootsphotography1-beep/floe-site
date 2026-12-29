@@ -30,7 +30,7 @@
   --accent:light-dark(#072E9B,#90B7FF);--wave:light-dark(#1850B8,#6F9BF5);--line:light-dark(#0D2B521C,#E8EDF521);
   --hover:light-dark(#0D2B520E,#E8EDF513);--edge:light-dark(#0D2B5226,#FFFFFF2E);--fall:light-dark(#10223947,#000000A6);
   --s:cubic-bezier(.65,0,.35,1);
-  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--serif:Junicode,Waiting,Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Segoe UI Symbol",sans-serif;--serif:Junicode,Waiting,Georgia,serif;
   --side:clamp(20px,5vw,72px);--out:clamp(11px,1.8vw,26px);--gap:clamp(76px,9.4vw,132px)
 }
 *{box-sizing:border-box}
@@ -96,11 +96,18 @@ nav a:focus-visible::after{transform:none;transform-origin:0 50%}
 .floe.tilts{perspective:1800px}
 .tilts .tilt{transform:rotateX(calc(var(--y,0)*-1.3deg)) rotateY(calc(var(--x,0)*1.7deg)) translateY(calc(var(--y,0)*4px));transform-origin:50% 100%}
 .window{border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px var(--edge),0 2px 4px var(--fall),0 40px 72px -36px var(--fall);transform-origin:50% 100%;background:light-dark(#8fc0e6,#22305c)}
+/* Things drawn with characters. A piece of ice lies on the edge of the window. */
+.sprite{display:block;width:100%;touch-action:manipulation}
+.sprite:not([data-on]){visibility:hidden}
+.perch{position:absolute;left:30.5%;bottom:calc(100% - 9px);width:29%;height:auto;aspect-ratio:350/205;pointer-events:none}
+.window{position:relative}
+.ribbon{position:absolute;z-index:-1;top:-36px;left:50%;width:100vw;height:72px;margin-left:-50vw;pointer-events:none}
 .water{position:relative;overflow:hidden;left:50%;width:max(100vw,760px);height:clamp(58px,7.6vw,122px);margin:clamp(14px,1.8vw,30px) 0 0 calc(max(100vw,760px)/-2);color:var(--wave)}
 .water svg{display:block;width:100%;height:100%}
 #sea{position:absolute;left:50%;bottom:0;width:100vw;margin-left:-50vw;height:calc(clamp(190px,25vw,372px) + clamp(58px,7.6vw,122px));pointer-events:none}
 
 .first{display:flex;flex-direction:column;justify-content:center}
+.first .sprite{height:clamp(190px,19vw,270px);margin-bottom:22px}
 .first h2+p{margin-top:18px;color:var(--ink)}
 .show{display:grid;align-items:center;padding-block:clamp(28px,4.4vw,64px)!important}
 .show .field{position:absolute;inset:0;width:100%;height:100%;margin:0}
@@ -122,6 +129,8 @@ nav a:focus-visible::after{transform:none;transform-origin:0 50%}
 .desk.lift .sheet.b{transform:translate(calc(1.8% + var(--x,0)*-12px),calc(-2.6% + var(--y,0)*-10px)) rotate(2.1deg)}
 .intro{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:18px clamp(32px,6vw,96px);align-items:end}
 
+.intro .sprite{height:clamp(200px,20vw,270px);margin-block:-24px -8px}
+
 /* One frame, 12 px of room, and corners that share a center. */
 .day{margin-top:clamp(36px,4vw,56px);background:var(--raised);border:1px solid var(--line);border-radius:30px;padding:11px}
 .stage{position:relative;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:#a9bfdc;isolation:isolate}
@@ -136,7 +145,11 @@ nav a:focus-visible::after{transform:none;transform-origin:0 50%}
 .load.on,.look.on{opacity:1;transform:none;visibility:visible;transition-delay:0s}
 .load i{height:12px;width:4px;margin:0 -6px 0 0;background:#1850B8;opacity:.22;transform:scaleY(.6);transition:opacity 260ms var(--s),transform 260ms var(--s)}
 .load i.on{opacity:1;transform:none}
-.load span{margin-left:8px}
+.load{height:auto;padding:8px 20px 8px 10px;border-radius:16px;}
+.stage .load canvas{position:static;z-index:auto;opacity:1;width:104px;height:80px}
+.load span{white-space:nowrap}
+.load p{display:flex;gap:10px;height:12px;margin:0 0 6px 4px}
+.load>div{display:flex;align-items:center;gap:10px;width:max-content}
 .look{cursor:pointer}
 .look:active{transform:scale(.97);transition-duration:140ms}
 .look svg{width:18px;height:18px;overflow:visible}
@@ -243,7 +256,7 @@ footer p{margin-top:12px;max-width:62em}
 @keyframes shine{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,::before,::after{transition:none!important}}
 
-@media(scripting:none){.field,#sea,#name{display:none}.hero{padding-bottom:var(--gap)}footer{padding-bottom:44px}}
+@media(scripting:none){.field,.sprite,#sea,#name{display:none}.hero{padding-bottom:var(--gap)}footer{padding-bottom:44px}}
 @media(max-width:1080px){.set{grid-template-columns:minmax(0,1fr) auto}.set fieldset{grid-column:1/-1;justify-self:start}.cells>.four{grid-column:span 6}}
 @media(max-width:820px){
   .lead,.intro{grid-template-columns:minmax(0,1fr)}
@@ -252,6 +265,18 @@ footer p{margin-top:12px;max-width:62em}
   /* The window drifts out of the picture and stays large enough to read. */
   .window{width:max(100%,600px)}
   nav a:not(.keep){display:none}
+  .floe{margin-top:68px}
+  .perch{left:auto;right:-6px;width:172px}
+  .intro .sprite{margin-block:0}
+}
+/* A finger needs 44 px. The room inside a line of text does not move the lines. */
+@media(pointer:coarse),(max-width:820px){
+  .set label span{padding-block:11px}
+  footer div a{padding-block:11px}
+  .source{padding-block:11px;margin-block:-5px}
+  p a:not(.source){padding-block:13px}
+  #privacy .note{line-height:2}
+  .again,.look,nav a,.brand{touch-action:manipulation}
 }
 @media(max-width:560px){
   .day{border-radius:24px;padding:7px;margin-inline:-6px}
@@ -286,8 +311,8 @@ footer p{margin-top:12px;max-width:62em}
       <a class="source" href="https://github.com/bootsphotography1-beep/drift-browser">Read the source on GitHub</a>
     </div>
   </div>
-  <div class="floe">
-    <div class="tilt"><div class="window"><picture>
+  <div class="floe" data-touch>
+    <div class="tilt"><canvas class="sprite perch" data-sprite="floe" aria-hidden="true"></canvas><div class="window"><picture>
       <source media="(prefers-color-scheme: dark)" type="image/avif" srcset="img/window-dark-720.avif 720w,img/window-dark-1280.avif 1280w,img/window-dark-2000.avif 2000w" sizes="(max-width: 820px) max(90vw, 600px), (max-width: 1344px) 90vw, 1200px">
       <source media="(prefers-color-scheme: dark)" type="image/webp" srcset="img/window-dark-1280.webp">
       <source type="image/avif" srcset="img/window-light-720.avif 720w,img/window-light-1280.avif 1280w,img/window-light-2000.avif 2000w" sizes="(max-width: 820px) max(90vw, 600px), (max-width: 1344px) 90vw, 1200px">
@@ -300,7 +325,8 @@ footer p{margin-top:12px;max-width:62em}
 
 <section id="features" class="wrap">
   <div class="cells">
-    <div class="first">
+    <div class="first" data-touch>
+      <canvas class="sprite" data-sprite="tabs" aria-hidden="true"></canvas>
       <h2><b>Two pages,</b> <span>side by side</span></h2>
       <p>Drag a tab onto a page to see both. Split View holds up to four, and the tabs of a split stay together in the list. Close one and the others take its place.</p>
     </div>
@@ -326,7 +352,7 @@ footer p{margin-top:12px;max-width:62em}
   </div>
   <div class="day">
     <div class="stage" id="stage"><div class="view" id="view" role="img" aria-label="A new tab in floe"><noscript><img src="img/sakura-day-1600.avif" alt=""></noscript></div>
-      <div class="load" id="load" role="status"><i></i><i></i><i></i><i></i><i></i><span>Loading the scene</span></div>
+      <div class="load" id="load" role="status"><div><canvas class="sprite" aria-hidden="true"></canvas><div class="say"><p><i></i><i></i><i></i><i></i><i></i></p><span>Loading the scene</span></div></div></div>
       <button class="look" id="look" type="button"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="tl" d="M2.5 7V2.5H7"/><path class="br" d="M15.5 11v4.5H11"/></svg><span><b>Look closer</b><b aria-hidden="true">Step back</b></span></button>
     </div>
     <form class="set" id="set">
@@ -370,7 +396,10 @@ footer p{margin-top:12px;max-width:62em}
 </section>
 
 <section id="privacy" class="wrap">
-  <h2><b>How we protect</b> <span>your data</span></h2>
+  <div class="intro">
+    <h2><b>How we protect</b> <span>your data</span></h2>
+    <canvas class="sprite" data-sprite="lock" aria-hidden="true"></canvas>
+  </div>
   <div class="cells">
     <div><canvas class="field" data-field="scramble" aria-hidden="true"></canvas><h3>Encrypted on your device</h3><p>floe encrypts the browsing data it keeps, such as your history, open tabs, pins and settings.</p></div>
     <div><canvas class="field" data-field="key" aria-hidden="true"></canvas><h3>Keys in your system’s keychain</h3><p>The keys are stored in the macOS Keychain or in Windows Credential Manager.</p></div>
