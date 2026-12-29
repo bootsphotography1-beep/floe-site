@@ -132,7 +132,8 @@ export default async function room(stage, first, { moved, landed, lost }) {
   const glass = new ShaderMaterial({
     uniforms: { a: { value: null }, b: { value: null }, mixed: { value: 0 }, old: { value: null }, turn: { value: 1 } },
     vertexShader: "varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-    fragmentShader: "varying vec2 v;uniform sampler2D a,b,old;uniform float mixed,turn;void main(){gl_FragColor=vec4(mix(texture2D(old,v).rgb,mix(texture2D(a,v).rgb,texture2D(b,v).rgb,mixed),turn),1.);}",
+    // One place turns into the next cell by cell, in the pattern of the prints.
+    fragmentShader: "varying vec2 v;uniform sampler2D a,b,old;uniform float mixed,turn;float two(vec2 p){p=floor(p);return fract(p.x/2.+p.y*p.y*.75);}float eight(vec2 p){return (two(p*.25)*.25+two(p*.5))*.25+two(p);}void main(){vec2 at=floor(v*vec2(208.,117.));gl_FragColor=vec4(mix(texture2D(old,v).rgb,mix(texture2D(a,v).rgb,texture2D(b,v).rgb,mixed),step(eight(at)+.004,turn)),1.);}",
   });
   const screen = new Mesh(new PlaneGeometry(W, H), glass); screen.position.set(0, high, near - 0.18); desk.add(screen);
   desk.add(slab(0.92, 0.3, 0.035, 0.06, cream, -0.1, 0.71, 0.36), slab(0.16, 0.24, 0.045, 0.075, navy, 0.62, 0.71, 0.37));
@@ -165,7 +166,7 @@ export default async function room(stage, first, { moved, landed, lost }) {
 
   // Where the camera stands: k = 0 is out on the water, k = 1 is right at the screen.
   let k = 1, from = 1, to = 1, start = 0, long = 0, inside = true, running = 0, visible = true, clock = 0, last = 0;
-  let spin = 0, tip = 0, spinTo = 0, tipTo = 0, held = null, lean = 0, leanTo = 0, minute = first.minute, minuteTo = first.minute, place = null, grow = 1, next = null, dead = false;
+  let spin = 0, tip = 0, spinTo = 0, tipTo = 0, held = null, lean = 0, leanTo = 0, minute = first.minute, minuteTo = first.minute, place = null, grow = 1, next = null, dead = false, turned = 1;
   const eye = new Vector3(), goal = new Vector3(), at = new Quaternion(), far = new Vector3(), P = new Vector3(), helper = new PerspectiveCamera();
   const c1 = new Color(), c2 = new Color();
   const tint = (into, i, j, t, col) => into.copy(c1.set(LIGHT[i][col])).lerp(c2.set(LIGHT[j][col]), t);
@@ -220,7 +221,7 @@ export default async function room(stage, first, { moved, landed, lost }) {
     const soft = 1 - Math.exp(-dt * 6);
     spin += (spinTo - spin) * soft; tip += (tipTo - tip) * soft; lean += (leanTo - lean) * soft * 0.6;
     minute += (minuteTo - minute) * (1 - Math.exp(-dt * 7));
-    if (glass.uniforms.turn.value < 1) glass.uniforms.turn.value = Math.min(1, glass.uniforms.turn.value + dt / 0.42);
+    if (turned < 1) { turned = Math.min(1, turned + dt / 0.9); glass.uniforms.turn.value = ease(turned); }
     // The old place goes down before the new one comes up.
     if (next) { grow -= dt / 0.32; if (grow <= 0) { places[place].visible = false; place = next; next = null; places[place].visible = true; grow = 0; } }
     else if (grow < 1) grow = Math.min(1, grow + dt / 0.75);
@@ -271,9 +272,9 @@ export default async function room(stage, first, { moved, landed, lost }) {
 
   function set(s) {
     const u = glass.uniforms, a = skin(s.a), b = skin(s.b);
-    if (place && s.place !== (next ?? place)) { u.old.value = u.mixed.value > 0.5 ? u.b.value : u.a.value; u.turn.value = 0; next = s.place; if (inside && !long) { places[place].visible = false; place = next; next = null; places[place].visible = true; grow = 1; } }
+    if (place && s.place !== (next ?? place)) { u.old.value = u.mixed.value > 0.5 ? u.b.value : u.a.value; u.turn.value = turned = 0; next = s.place; if (inside && !long) { places[place].visible = false; place = next; next = null; places[place].visible = true; grow = 1; } }
     u.a.value = a; u.b.value = b; u.mixed.value = s.mix; u.old.value ??= a; minuteTo = s.minute;
-    if (inside && !long) { minute = minuteTo; u.turn.value = 1; }
+    if (inside && !long) { minute = minuteTo; u.turn.value = turned = 1; }
     wake();
   }
   const dive = () => go(1, 1700), back = () => { go(0, 2300); };

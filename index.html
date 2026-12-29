@@ -35,7 +35,11 @@
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
-body{margin:0;position:relative;background:var(--canvas);color:var(--ink);font:17px/1.6 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
+body{margin:0;position:relative;background:var(--canvas);background-image:url(img/paper-light.png);color:var(--ink);font:17px/1.6 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
+@media(prefers-color-scheme:dark){body{background-image:url(img/paper-dark.png)}}
+/* One grain of the paper is one pixel of the screen. Anything else has to be scaled for every repaint. */
+@media(min-resolution:1.5dppx){body{background-size:128px}}
+@media(min-resolution:2.5dppx){body{background-size:calc(256px/3)}}
 h1,h2,h3,p,dl,dd,figure,fieldset{margin:0;padding:0;border:0}
 h1,h2{font-family:var(--serif);font-weight:400;letter-spacing:-.02em;text-wrap:balance}
 h1{font-size:clamp(46px,7vw,96px);line-height:1}
@@ -60,6 +64,12 @@ main{overflow-x:clip}
 /* The grid: two rails down the page, a line over every part, and a mark where they cross. */
 body::before{content:"";position:absolute;z-index:-1;pointer-events:none;top:0;bottom:0;left:calc(max(0px,(100% - 1344px)/2) + var(--side) - var(--out));right:calc(max(0px,(100% - 1344px)/2) + var(--side) - var(--out));border:solid var(--line);border-width:0 1px}
 section,footer{position:relative;padding-block:var(--gap)}
+/* What nobody can see yet is not worked out yet. site.js brings it in one part at a time. */
+.later{content-visibility:auto;contain-intrinsic-size:auto 1300px}
+/* An indigo print. The line between two parts is its horizon. */
+.print{position:absolute;z-index:-1;left:50%;width:100vw;height:252px;margin-left:-50vw;top:calc(var(--cell,3px)*-54);pointer-events:none;image-rendering:pixelated}
+.print:not([data-on]){visibility:hidden}
+#features,#day,#speed{padding-bottom:calc(var(--gap) + 46px)}
 section::before,footer::before{content:"";position:absolute;z-index:-1;top:0;left:50%;width:100vw;margin-left:-50vw;height:1px;background:var(--line)}
 section::after,footer::after,.cells>*::after{content:"";position:absolute;pointer-events:none;height:13px;top:-6px;left:calc(var(--side) - var(--out) - 6px);right:calc(var(--side) - var(--out) - 6px);background:url(img/plus.svg) 0 0 no-repeat,url(img/plus.svg) 100% 0 no-repeat}
 .cells{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));margin-inline:calc(0px - var(--out));border-top:1px solid var(--line)}
@@ -86,13 +96,14 @@ nav a:focus-visible::after{transform:none;transform-origin:0 50%}
 .lead p{font-size:19px;line-height:1.55;max-width:34em}
 .get{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 10px}
 .soon{min-width:176px;cursor:not-allowed;-webkit-tap-highlight-color:transparent;transition:transform 160ms var(--s)}
-.soon button{pointer-events:none;width:100%;font:inherit;font-size:16px;line-height:1.3;text-align:left;color:var(--ink);background:var(--raised);border:1px solid var(--line);border-radius:16px;padding:11px 18px 12px}
+.soon button{pointer-events:none;width:100%;font:inherit;font-size:16px;line-height:1.3;text-align:left;color:var(--ink);background:var(--raised);border:1px solid light-dark(#E4E5E6,#2D3A4F);border-radius:16px;padding:11px 18px 12px}
 .soon small{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
 .soon i,.load i{width:9px;height:2px;margin-right:-5px;background:var(--wave);opacity:.4}
 .soon:active{transform:scale(.975)}
 /* The window is the floe, and the stroke under it is the water of the mark. */
 .source{display:inline-block;padding:6px 0}
-.floe{margin-top:clamp(44px,5.4vw,80px);position:relative}
+.floe{margin-top:clamp(76px,8.6vw,128px);position:relative}
+.floe .print{top:calc(var(--cell,3px)*-47)}
 .floe.tilts{perspective:1800px}
 .tilts .tilt{transform:rotateX(calc(var(--y,0)*-1.3deg)) rotateY(calc(var(--x,0)*1.7deg)) translateY(calc(var(--y,0)*4px));transform-origin:50% 100%}
 .window{border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px var(--edge),0 2px 4px var(--fall),0 40px 72px -36px var(--fall);transform-origin:50% 100%;background:light-dark(#8fc0e6,#22305c)}
@@ -135,12 +146,13 @@ nav a:focus-visible::after{transform:none;transform-origin:0 50%}
 .day{margin-top:clamp(36px,4vw,56px);background:var(--raised);border:1px solid var(--line);border-radius:30px;padding:11px}
 .stage{position:relative;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:#a9bfdc;isolation:isolate}
 .view{position:absolute;inset:0}
-.view div{position:absolute;inset:0;opacity:0;transition:opacity 420ms var(--s)}
+.view div{position:absolute;inset:0;opacity:0}
 .view div.on{opacity:1}
 .view img{position:absolute;inset:0;height:100%;object-fit:cover}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;z-index:2;opacity:0;touch-action:pan-y;transition:opacity 260ms var(--s);cursor:zoom-in}
 .stage canvas.on{opacity:1}
 .stage canvas:not(.on){pointer-events:none}
+.stage .turning{z-index:3;opacity:1;transition:none}
 .load,.look{position:absolute;z-index:3;left:6px;bottom:6px;height:44px;border-radius:12px;display:flex;align-items:center;gap:10px;padding:0 16px 0 14px;font:inherit;font-size:15px;color:#0D2B52;background:#FFFCF8F2;border:0;box-shadow:0 1px 3px #0d2b5229;opacity:0;transform:translateY(8px);visibility:hidden;transition:opacity 260ms var(--s),transform 260ms var(--s),visibility 0s 260ms}
 .load.on,.look.on{opacity:1;transform:none;visibility:visible;transition-delay:0s}
 .load i{height:12px;width:4px;margin:0 -6px 0 0;background:#1850B8;opacity:.22;transform:scaleY(.6);transition:opacity 260ms var(--s),transform 260ms var(--s)}
@@ -173,11 +185,15 @@ nav a:focus-visible::after{transform:none;transform-origin:0 50%}
 .set:not(.slides) label input:checked+span{background:var(--hover)}
 .set label input:focus-visible+span{outline:2px solid var(--accent);outline-offset:1px}
 @media(hover:hover){.set label:hover span{color:var(--ink)}}
+.sun,.sun input{position:relative}
+.sun canvas{position:absolute;left:0;top:17px;width:100%;height:10px;border-radius:5px;image-rendering:pixelated}
 output{font-size:15px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 input[type=range]{--sun:#fff3cf;appearance:none;-webkit-appearance:none;width:100%;height:44px;margin:0;background:none;cursor:grab;display:block}
 input[type=range]:active{cursor:grabbing}
 input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:linear-gradient(90deg,#c49bc6,#5aa0de 30%,#7db4df 55%,#f0a563 72%,#8b4a86 82%,#1d2c5e)}
 input[type=range]::-moz-range-track{height:10px;border-radius:5px;background:linear-gradient(90deg,#c49bc6,#5aa0de 30%,#7db4df 55%,#f0a563 72%,#8b4a86 82%,#1d2c5e)}
+.sun.on input::-webkit-slider-runnable-track{background:none}
+.sun.on input::-moz-range-track{background:none}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-9px;border-radius:50%;background:var(--sun);border:1px solid #0d2b5238;box-shadow:0 2px 8px #0d2b524d,0 0 0 0 #ffd79600;transition:transform 180ms var(--s),box-shadow 180ms var(--s)}
 input[type=range]::-moz-range-thumb{box-sizing:border-box;width:28px;height:28px;border-radius:50%;background:var(--sun);border:1px solid #0d2b5238;box-shadow:0 2px 8px #0d2b524d,0 0 0 0 #ffd79600;transition:transform 180ms var(--s),box-shadow 180ms var(--s)}
 @media(hover:hover){input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.08)}input[type=range]:hover::-moz-range-thumb{transform:scale(1.08)}}
@@ -229,7 +245,8 @@ footer p{margin-top:12px;max-width:62em}
   /* Two moves that cancel out uncover the stroke without painting it again. */
   .water{animation:uncover 1300ms var(--s) both}
   .water svg{animation:stay 1300ms var(--s) both}
-  .window{animation:settle 4200ms 150ms var(--s) both}
+  /* The window comes as a cut block and its corners melt round. It also lets a phone draw its first picture sooner. */
+  .window{animation:settle 4200ms 150ms var(--s) both,melt 900ms 900ms var(--s) backwards}
   h1 b,h1 span,.lead>div{animation:surface 1000ms var(--s) both}
   h1 span{animation-delay:70ms}.lead>div{animation-delay:150ms}
   .play i{animation:fill calc(var(--ms)*1ms) linear both}
@@ -249,6 +266,7 @@ footer p{margin-top:12px;max-width:62em}
 @keyframes stay{from{transform:translateX(100%)}}
 @keyframes surface{from{transform:translateY(max(.5em,18px))}}
 @keyframes settle{0%{transform:translateY(-14px) rotate(-.5deg)}24%{transform:translateY(7px) rotate(.42deg)}48%{transform:translateY(-4px) rotate(-.24deg)}72%{transform:translateY(2px) rotate(.1deg)}100%{transform:none}}
+@keyframes melt{from{border-radius:0}}
 @keyframes fill{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
 @keyframes turn{to{transform:rotate(-360deg)}}
 @keyframes lap{50%{transform:translateY(-4px);opacity:1}}
@@ -256,7 +274,7 @@ footer p{margin-top:12px;max-width:62em}
 @keyframes shine{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,::before,::after{transition:none!important}}
 
-@media(scripting:none){.field,.sprite,#sea,#name{display:none}.hero{padding-bottom:var(--gap)}footer{padding-bottom:44px}}
+@media(scripting:none){.later{content-visibility:visible}.field,.sprite,.print,.sun canvas,#sea,#name{display:none}.hero{padding-bottom:var(--gap)}footer{padding-bottom:44px}}
 @media(max-width:1080px){.set{grid-template-columns:minmax(0,1fr) auto}.set fieldset{grid-column:1/-1;justify-self:start}.cells>.four{grid-column:span 6}}
 @media(max-width:820px){
   .lead,.intro{grid-template-columns:minmax(0,1fr)}
@@ -265,7 +283,7 @@ footer p{margin-top:12px;max-width:62em}
   /* The window drifts out of the picture and stays large enough to read. */
   .window{width:max(100%,600px)}
   nav a:not(.keep){display:none}
-  .floe{margin-top:68px}
+  .floe{margin-top:84px}
   .perch{left:auto;right:-6px;width:172px}
   .intro .sprite{margin-block:0}
 }
@@ -312,6 +330,7 @@ footer p{margin-top:12px;max-width:62em}
     </div>
   </div>
   <div class="floe" data-touch>
+    <canvas class="print" data-print="sun" aria-hidden="true"></canvas>
     <div class="tilt"><canvas class="sprite perch" data-sprite="floe" aria-hidden="true"></canvas><div class="window"><picture>
       <source media="(prefers-color-scheme: dark)" type="image/avif" srcset="img/window-dark-720.avif 720w,img/window-dark-1280.avif 1280w,img/window-dark-2000.avif 2000w" sizes="(max-width: 820px) max(90vw, 600px), (max-width: 1344px) 90vw, 1200px">
       <source media="(prefers-color-scheme: dark)" type="image/webp" srcset="img/window-dark-1280.webp">
@@ -323,7 +342,7 @@ footer p{margin-top:12px;max-width:62em}
   <canvas id="sea" aria-hidden="true"></canvas>
 </section>
 
-<section id="features" class="wrap">
+<section id="features" class="wrap later">
   <div class="cells">
     <div class="first" data-touch>
       <canvas class="sprite" data-sprite="tabs" aria-hidden="true"></canvas>
@@ -345,7 +364,8 @@ footer p{margin-top:12px;max-width:62em}
   </div>
 </section>
 
-<section id="day" class="wrap">
+<section id="day" class="wrap later">
+  <canvas class="print" data-print="peak" aria-hidden="true"></canvas>
   <div class="intro">
     <h2><b>A new tab</b> <span>that knows what time it is</span></h2>
     <p>Pick one of four places, and its light follows the day. Move the sun to look ahead.</p>
@@ -362,13 +382,14 @@ footer p{margin-top:12px;max-width:62em}
         <label><input type="radio" name="place" value="alpine"><span>Alpine Snow</span></label>
         <label><input type="radio" name="place" value="coast"><span>Coastal Tide</span></label>
       </fieldset>
-      <input type="range" id="time" min="345" max="1365" step="15" value="750" aria-label="Time of day">
+      <div class="sun"><canvas id="rail" aria-hidden="true"></canvas><input type="range" id="time" min="345" max="1365" step="15" value="750" aria-label="Time of day"></div>
       <output id="clock" for="time">12:30 PM</output>
     </form>
   </div>
 </section>
 
-<section id="speed" class="wrap">
+<section id="speed" class="wrap later">
+  <canvas class="print" data-print="ice" aria-hidden="true"></canvas>
   <div class="intro">
     <h2><span>Open in about</span> <b>a third of a second</b></h2>
     <p>Time from launch to the first key you can press, on a Mac. The bars fill in real time, and each mark is 10 ms.</p>
@@ -395,7 +416,8 @@ footer p{margin-top:12px;max-width:62em}
   <p class="note soft">Measured in December 2026 on development builds. Launch times are medians of six runs on a MacBook Air that was in use. Single runs of floe and Chrome overlap, so read that gap as a small one. Your computer will give other numbers.</p>
 </section>
 
-<section id="privacy" class="wrap">
+<section id="privacy" class="wrap later">
+  <canvas class="print" data-print="wood" aria-hidden="true"></canvas>
   <div class="intro">
     <h2><b>How we protect</b> <span>your data</span></h2>
     <canvas class="sprite" data-sprite="lock" aria-hidden="true"></canvas>

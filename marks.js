@@ -1,4 +1,4 @@
-import { clock, phone } from "./sprites.js";
+import { BAYER, clock, phone } from "./sprites.js";
 // One mark, a short stroke of water, draws every texture on the page.
 // How long and how dark a mark is always says something: depth, order, or what is kept.
 const TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t,
@@ -208,6 +208,18 @@ function name(canvas) {
   if (!still) new IntersectionObserver((s, o) => { if (s.some((x) => x.isIntersecting)) { reached = true; o.disconnect(); } }, { threshold: 0.35 }).observe(canvas);
 }
 
+// Ink that comes up as a denser pattern, not as a paler color.
+let inks = [], inkOf = "";
+function ink(c, much) {
+  const level = Math.round(clamp(much) * 32); if (level === 32) return color.accent;
+  if (inkOf !== color.accent) { inks = []; inkOf = color.accent; }
+  return (inks[level] ??= (() => {
+    const k = Math.min(2, devicePixelRatio || 1), size = Math.round(3 * k), p = Object.assign(document.createElement("canvas"), { width: size * 8, height: size * 8 }), g = p.getContext("2d");
+    g.fillStyle = color.accent; BAYER.forEach((b, i) => { if (b < level / 32) g.fillRect((i & 7) * size, (i >> 3) * size, size, size); });
+    const made = c.createPattern(p, "repeat"); made.setTransform(new DOMMatrix().scale(1 / k)); return made;
+  })());
+}
+
 // "Still taking shape": letters like floes in a tight pack. Press one flat and it spreads, and the rest make room.
 async function shape(box) {
   const face = "460 200px Junicode"; await document.fonts.load(face);
@@ -236,7 +248,7 @@ async function shape(box) {
           if (dt) { go(q.wide, q.base * (1 + 1.5 * f), dt); go(q.on, still ? 0 : clamp(f * 2.6 - 0.35), dt); }
           const X = pad + left, Y = pad + top, on = soft((q.on.v - 0.38) * 3.4), rad = Math.min(12, cw / 2, rh / 2);
           c.beginPath(); c.roundRect(X, Y, cw, Math.max(4, rh), rad);
-          c.fillStyle = color.raised; c.fill(); c.globalAlpha = on; c.fillStyle = color.accent; c.fill(); c.globalAlpha = 1;
+          c.fillStyle = color.raised; c.fill(); if (on > 0.015) { c.fillStyle = ink(c, on); c.fill(); }
           c.strokeStyle = color.line; c.lineWidth = 1; c.stroke();
           const ix = Math.min(16, cw * 0.17), iy = Math.min(16, rh * 0.15), sx = (cw - ix * 2) / q.gw, sy = (rh - iy * 2) / q.gh;
           if (sx > 0 && sy > 0) {

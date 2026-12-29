@@ -16,6 +16,9 @@ const part = (p, a, b) => ease((p - a) / (b - a));
 // A phone gets fewer characters and fewer pictures a second.
 export const phone = matchMedia("(pointer: coarse)").matches || Math.min(innerWidth, innerHeight) < 600;
 
+// The ordered pattern that every wash of ink on the page is made with.
+export const BAYER = (() => { let m = [0]; for (let n = 1; n < 8; n *= 2) { const o = []; for (let y = 0; y < n * 2; y++) for (let x = 0; x < n * 2; x++) o.push(4 * m[(y % n) * n + (x % n)] + [0, 2, 3, 1][(y >= n) * 2 + (x >= n)]); m = o; } return Float32Array.from(m, (v) => (v + 0.5) / 64); })();
+
 // One clock for everything on the page that moves. Only what can be seen is on it, and each thing says how often it needs a turn.
 const live = new Set();
 let frame = 0, still = false;

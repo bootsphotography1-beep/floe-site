@@ -14,7 +14,16 @@ const below = (go) => { let on = false; const start = () => { if (!on) { on = tr
 const view = $("view"), set = $("set"), time = $("time"), clock = $("clock"), stage = $("stage"), look = $("look"), load = $("load"),
   DAY = [[345, "dawn", "#f6d9dd"], [750, "day", "#fff8df"], [1050, "golden", "#ffd796"], [1164, "dusk", "#f0a08c"], [1365, "night", "#dfe6f7"]],
   layers = {};
-let awake = false, room = null, shown = null;
+let awake = false, room = null, shown = null, settled;
+
+// The parts further down come in one at a time in quiet moments, or all at once when somebody goes there.
+const later = [...document.querySelectorAll(".later")], hurry = () => { for (const part of later.splice(0)) part.classList.remove("later"); };
+if (location.hash) hurry();
+for (const kind of ["scroll", "click", "keydown"]) addEventListener(kind, hurry, { once: true, capture: true, passive: true });
+
+// The prints. A picture is first seen when a good part of its frame is.
+const prints = () => import("./prints.js").then((m) => { m.default(still); return m; }),
+  met = new Promise((go) => new IntersectionObserver((seen, o) => { if (seen.some((s) => s.intersectionRatio > 0.15)) { o.disconnect(); go(); } }, { threshold: [0, 0.16] }).observe(stage));
 
 function picture(place, phase) {
   const layer = (layers[place] ??= view.appendChild(document.createElement("div")));
@@ -44,17 +53,28 @@ async function show() {
   time.setAttribute("aria-valuetext", words);
   time.style.setProperty("--sun", near[2]);
   view.setAttribute("aria-label", `A new tab in floe: ${set.querySelector(":checked").nextSibling.textContent} at ${words}`);
-  slide();
   if (!awake) return;
+  slide();
   const want = [mix < 1 && [DAY[i][1], 1], mix > 0 && [DAY[i + 1][1], mix < 1 ? mix : 1]].filter(Boolean)
     .map(([phase, much]) => [picture(place, phase), much]);
   await Promise.allSettled(want.map(([img]) => img.decode()));
   if (at !== +time.value || place !== set.place.value) return;
+  const first = !shown, other = first || shown.place !== place;
+  shown = { place, minute: at, a: want[0][0], b: want.at(-1)[0], mix: want.length > 1 ? want[1][1] : 0 };
+  // A new place comes up as a print and then takes its colors. In the 3D scene, the screen does that.
+  if (other && !still) {
+    const { develop } = await prints(); if (first) await met;
+    if (at !== +time.value || place !== set.place.value) return;
+    if (first || !document.querySelector("#stage>canvas.on")) {
+      stage.classList.remove("wait");
+      const turned = develop(view, want.map(([img, much]) => [img, much]), { blank: first }); room?.set(shown);
+      settled = turned; if (!(await turned)) return;
+    }
+  } else if (!still) (await prints()).halt();
   for (const img of layers[place].children) img.style.opacity = 0;
   want.forEach(([img, much], z) => { img.style.opacity = much; img.style.zIndex = z; });
   for (const [name, layer] of Object.entries(layers)) layer.classList.toggle("on", name === place);
   stage.classList.remove("wait");
-  shown = { place, minute: at, a: want[0][0], b: want.at(-1)[0], mix: want.length > 1 ? want[1][1] : 0 };
   room?.set(shown);
 }
 const ready = () => { awake = true; for (const [, phase] of DAY) picture(set.place.value, phase); };
@@ -74,7 +94,7 @@ set.addEventListener("submit", (e) => e.preventDefault());
 time.addEventListener("pointerenter", ready, { once: true });
 time.addEventListener("focus", ready, { once: true });
 addEventListener("resize", slide);
-once(view, "400px", () => { awake = true; stage.classList.add("wait"); show(); });
+once(view, "400px", () => { awake = true; stage.classList.add("wait"); show(); prints().then((m) => { m.day($("rail")); $("rail").parentNode.classList.add("on"); }); });
 
 // The desk on the ice. It comes as a separate file, and only when it can be drawn and somebody is near.
 let waiting = null;
@@ -102,9 +122,9 @@ async function build() {
     setTimeout(done, 420);
     room.set(shown);
     look.addEventListener("click", () => (room.inside ? room.back() : room.dive()));
-    new IntersectionObserver((seen, o) => {
+    new IntersectionObserver(async (seen, o) => {
       if (!seen.some((s) => s.intersectionRatio > 0.45)) return;
-      o.disconnect(); room.back(); setTimeout(() => look.classList.add("on"), 900);
+      o.disconnect(); await met; await settled; room.back(); setTimeout(() => look.classList.add("on"), 900);
     }, { threshold: [0, 0.5] }).observe(stage);
   } catch { done(); }
 }
@@ -195,6 +215,11 @@ const calm = window.requestIdleCallback ?? ((go) => setTimeout(go, 60)), start =
   await Promise.allSettled(document.querySelector(".water").getAnimations().map((a) => a.finished));
   await new Promise((go) => calm(go)); await sprites(); await afloat;
   if (!still) document.querySelector(".perch").animate([{ transform: "translateY(72%)" }, { transform: "none" }], { duration: 1700, easing: S });
+  const { print } = await prints(), [sun, ...rest] = document.querySelectorAll(".print");
+  print(sun);
+  below(() => { for (const canvas of rest) once(canvas, "500px", () => print(canvas)); });
+  // Now there is time for what is further down.
+  const next = () => { later.shift()?.classList.remove("later"); if (later.length) calm(next); }; calm(next);
 };
 if (document.readyState === "complete") start(); else addEventListener("load", start, { once: true });
 async function flow(part) {
