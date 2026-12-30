@@ -1,4 +1,6 @@
 import { browser, player, lightAt, SITES } from "./browser.js";
+import { cellOf, outline, sunset } from "./art.js";
+import { BAYER, clock as ticks, phone } from "./clock.js";
 
 const $ = (id) => document.getElementById(id), root = document.documentElement,
   still = matchMedia("(prefers-reduced-motion: reduce)").matches, wide = matchMedia("(min-width: 1000px)"),
@@ -9,10 +11,58 @@ function once(node, margin, go) {
   new IntersectionObserver((seen, o) => { if (seen.some((s) => s.isIntersecting)) { o.disconnect(); go(); } }, { rootMargin: margin }).observe(node);
 }
 // What is not in the first view starts at the first scroll, or at once on a screen tall enough to show it.
-const below = (go) => { let on = false; const start = () => { if (!on) { on = true; go(); } }; addEventListener("scroll", start, { once: true, passive: true }); once($("sea"), "80px", start); };
 
-// The opening is over after a second.
-if (root.classList.contains("opening")) setTimeout(() => root.classList.remove("opening"), 1250);
+// The page begins as a picture. While it stands there the page waits under it, held in place for as long as there is room.
+const room = () => $("room").offsetHeight,
+  // Where something is once the page has been let go.
+  travel = (node, behavior) => scrollTo({ top: node.getBoundingClientRect().top - $("page").getBoundingClientRect().top + room(), behavior });
+// The picture itself is drawn by dawn.js. This tells it how far somebody has come, and keeps still what is behind it.
+// It gives back the moment the picture stands, or somebody goes on without it.
+function dawn(box, loaded) {
+  const canvas = box.firstElementChild, file = new URL("dawn.js", import.meta.url), far = window.Worker && canvas.transferControlToOffscreen?.(), worker = far && new Worker(file, { type: "module" });
+  return new Promise((go) => {
+    let was = -1, asked = 0, late, over = false;
+    const hear = (what) => { if (what === "on") { clearTimeout(late); late = null; box.dataset.on = ""; } else go(); },
+      here = worker ? null : import(file).then((m) => m.here(hear)), send = (what, own) => (worker ? worker.postMessage(what, own) : here.then((to) => to(what)));
+    const look = () => {
+      asked = 0; if (over) return;
+      const p = Math.min(1, Math.max(0, scrollY / room())) || 0; if (p === was) return; was = p;
+      const past = p >= 1; box.style.visibility = past ? "hidden" : ""; box.style.pointerEvents = p > 0.4 ? "none" : "";
+      ticks.hold(p === 0); if (p) go();
+      send({ gone: p, off: past || document.hidden });
+    }, ask = () => { asked ||= requestAnimationFrame(look); },
+    // Without the picture there is only the page. A page that nobody sees yet has all the time it needs.
+    fail = () => { over = true; clearTimeout(late); root.classList.remove("splash"); worker?.terminate(); ticks.hold(false); go(); }, wait = () => { clearTimeout(late); if (!document.hidden) late = setTimeout(fail, 4300); };
+    late = 1; wait();
+    if (worker) { worker.onerror = fail; worker.onmessage = ({ data }) => hear(data); } else here.catch(fail);
+    send({ canvas: far ?? canvas, paths: outline(), still, small: phone }, far && [far]);
+    loaded.then(() => send({ loaded: true }));
+    addEventListener("scroll", ask, { passive: true });
+    document.addEventListener("visibilitychange", () => { if (over) return; send({ off: document.hidden || was >= 1 }); if (late) wait(); });
+    new ResizeObserver(() => {
+      const w = box.clientWidth, h = box.clientHeight, cell = cellOf(w), C = Math.ceil(w / cell), H = Math.ceil(h / cell); if (!w) return;
+      canvas.style.width = `${C * cell}px`; canvas.style.height = `${H * cell}px`;
+      send({ size: { C, H, cell } }); was = -1; ask();
+    }).observe(box);
+    look();
+  });
+}
+let opened = Promise.resolve();
+if (root.classList.contains("splash")) {
+  const loaded = Promise.all([document.fonts.ready, new Promise((go) => (document.readyState === "complete" ? go() : addEventListener("load", go, { once: true })))]);
+  opened = dawn($("dawn"), loaded);
+  // A click goes on, and so does the keyboard: nothing under the picture has the focus without being seen.
+  $("dawn").addEventListener("click", () => scrollTo({ top: room(), behavior: still ? "auto" : "smooth" }));
+  $("page").addEventListener("focusin", () => { if (scrollY < room()) scrollTo({ top: room(), behavior: "instant" }); });
+  document.addEventListener("click", (e) => {
+    const to = e.target.closest('a[href^="#"]')?.hash.slice(1), node = to && $(to); if (!node) return;
+    e.preventDefault(); history.pushState(null, "", `#${to}`); travel(node, still || e.detail === 0 ? "instant" : "smooth");
+    node.tabIndex = -1; node.focus({ preventScroll: true });
+  });
+}
+
+// What is not in the first view starts at the first scroll, or once the picture stands on a screen tall enough to show it.
+const below = (go) => { let on = false; const start = () => { if (!on) { on = true; go(); } }; addEventListener("scroll", start, { once: true, passive: true }); opened.then(() => once($("sea"), "80px", start)); };
 
 // The parts further down come in one at a time in quiet moments, or all at once when somebody goes there.
 const later = [...document.querySelectorAll(".later")], hurry = () => { for (const part of later.splice(0)) part.classList.remove("later"); };
@@ -28,8 +78,9 @@ function tell() {
   const float = $("float"), story = $("story"), vault = $("privacy");
   story.classList.add("told");
   const reader = new IntersectionObserver((seen) => {
-    for (const { target, isIntersecting } of seen) if (isIntersecting && wide.matches) {
+    for (const { target, isIntersecting } of seen) if (isIntersecting) {
       for (const beat of beats) beat.classList.toggle("here", beat === target);
+      if (!wide.matches) continue;
       play(target.dataset.scene);
       float.classList.toggle("late", ["boxes", "quick"].includes(target.dataset.scene));
       lead.ready(next(target));
@@ -53,6 +104,28 @@ function tell() {
 }
 const next = (beat) => player.pictures(beats[beats.indexOf(beat) + 1]?.dataset.scene);
 tell();
+
+// Beside the text, one small floe for every part: read ones are full of ink, the next ones are thin, and this one fills.
+{
+  const box = $("tide"), canvas = box.firstElementChild, c = canvas.getContext("2d", { willReadFrequently: true }), parts = beats.slice(1), W = 5, H = 11, GAP = 4, dark = matchMedia("(prefers-color-scheme: dark)");
+  canvas.width = W; canvas.height = parts.length * (H + GAP) - GAP;
+  let was = "", asked = 0;
+  const draw = () => {
+    asked = 0;
+    const line = innerHeight * 0.56, now = parts.map((part) => { const r = part.getBoundingClientRect(); return Math.round(Math.min(1, Math.max(0, (line - r.top) / r.height)) * 24) / 24; }), key = now.join() + dark.matches;
+    box.classList.toggle("on", now[0] > 0);
+    if (key === was || !now[0]) return; was = key;
+    c.clearRect(0, 0, W, canvas.height); c.fillStyle = getComputedStyle(box).getPropertyValue("color");
+    now.forEach((much, i) => {
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        if ((y === 0 || y === H - 1) && (x === 0 || x === W - 1)) continue;
+        const full = Math.min(1, Math.max(0, much * 1.5 - (y / H) * 0.5)), k = BAYER[((y + i * 3) & 7) * 8 + (x & 7)];
+        if (0.2 + full * 0.85 > k) c.fillRect(x, i * (H + GAP) + y, 1, 1);
+      }
+    });
+  }, ask = () => { asked ||= requestAnimationFrame(draw); };
+  addEventListener("scroll", ask, { passive: true }); addEventListener("resize", ask); dark.addEventListener("change", ask); ask();
+}
 
 /* ---------- the one to try ---------- */
 const set = $("set"), time = $("time"), clock = $("clock"), flip = $("flip"), pinit = $("pinit"), saveit = $("saveit");
@@ -151,7 +224,7 @@ function begin() {
 function slide() {
   const field = set.querySelector("fieldset"), label = set.querySelector(":checked").parentNode, f = field.getBoundingClientRect(), l = label.getBoundingClientRect();
   if (!f.width) return;
-  for (const [side, much] of [["--t", l.top - f.top], ["--l", l.left - f.left], ["--r", f.right - l.right], ["--b", f.bottom - l.bottom]]) field.style.setProperty(side, `${Math.max(0, much)}px`);
+  for (const [side, much] of [["--t", l.bottom - f.top - 2], ["--l", l.left - f.left + 13], ["--r", f.right - l.right + 13], ["--b", f.bottom - l.bottom]]) field.style.setProperty(side, `${Math.max(0, much)}px`);
   set.classList.add("slides");
 }
 // What is done with the keyboard is done at once.
@@ -203,7 +276,7 @@ let drawn, afloat;
 const sprites = () => (drawn ??= import("./sprites.js").then((m) => { afloat = m.default(still, below); return m; })),
   // A quiet moment, but a busy computer does not get to put it off for long.
   calm = window.requestIdleCallback ? (go) => requestIdleCallback(go, { timeout: 400 }) : (go) => setTimeout(go, 60), start = async () => {
-    await Promise.allSettled(document.querySelector(".water").getAnimations().map((a) => a.finished));
+    await opened; await Promise.allSettled(document.querySelector(".water").getAnimations().map((a) => a.finished));
     await new Promise((go) => calm(go)); await sprites(); await afloat;
     if (!still) document.querySelector(".perch").animate([{ transform: "translateY(-28%)", opacity: 0 }, { transform: "translateY(-100%)", opacity: 1 }], { duration: 1400, easing: S });
     const { print } = await prints(), [sun, ...rest] = document.querySelectorAll(".print");
@@ -229,23 +302,25 @@ if (!still) {
     if (here || r.top < 0) { vault.classList.remove("shut"); o.disconnect(); } else vault.classList.add("shut");
   }, { rootMargin: "0px 0px -26%" }).observe(vault);
   // What is below the first view comes up when it is reached, one after another.
-  const soft = document.querySelectorAll(".vault .top>div>*,.vault .cells>*,.vault .note,.intro>*,.day,.last>*"), lines = document.querySelectorAll("#try,.end,footer"),
+  const soft = document.querySelectorAll(".vault .top>div>*,.vault .three>*,.vault .links,.intro>*,.day"), lines = [$("try")],
     up = new IntersectionObserver((seen) => {
       let i = 0;
       for (const { target: node, isIntersecting: here, boundingClientRect: r } of seen) {
-        const hides = node.matches("section,footer") ? "rule" : "rise";
-        if (!here) { if (r.top > 0 && !node.seen) node.classList.add(hides); continue; }
+        const line = node === lines[0];
+        if (!here) { if (r.top > 0 && !node.seen && !line) node.classList.add("rise"); continue; }
         up.unobserve(node); node.seen = true;
-        if (!node.classList.contains(hides)) continue;
-        if (hides === "rule") { node.classList.add("ruled"); flow(node); }
-        else {
-          node.classList.add("risen"); node.style.transitionDelay = `${Math.min(i++, 6) * 50}ms`;
-          node.addEventListener("transitionend", () => { node.classList.remove("risen"); node.style.transitionDelay = ""; }, { once: true });
-        }
-        node.classList.remove(hides);
+        if (line) { flow(node); continue; }
+        if (!node.classList.contains("rise")) continue;
+        node.classList.add("risen"); node.style.transitionDelay = `${Math.min(i++, 6) * 50}ms`;
+        node.addEventListener("transitionend", () => { node.classList.remove("risen"); node.style.transitionDelay = ""; }, { once: true });
+        node.classList.remove("rise");
       }
     }, { rootMargin: "0px 0px -7% 0px" });
   below(() => { for (const node of [...soft, ...lines]) up.observe(node); });
 }
+
+// The last picture is painted before anybody gets there, and drifts only while it is seen.
+once($("art"), "1200px", () => sunset($("art")));
+new IntersectionObserver((s) => $("art").classList.toggle("on", s.at(-1).isIntersecting)).observe($("art"));
 
 below(() => import("./marks.js").then((m) => m.default(still)));

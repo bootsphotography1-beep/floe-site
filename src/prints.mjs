@@ -1,4 +1,4 @@
-// Paints the indigo prints and the paper: node src/prints.mjs, or one of them: node src/prints.mjs peak
+// Paints the indigo prints and the paper: node src/prints.mjs, or one of them: node src/prints.mjs sun
 // A print is worked out as light and shade, then brought down to three tones. Wide washes use an ordered (Bayer)
 // pattern, which reads as cloth, and everything with a shape uses error diffusion (Floyd and Steinberg).
 import fs from "fs";
@@ -50,29 +50,6 @@ const PRINTS = {
     };
   },
   // The great mountain, and a gate in the water.
-  peak: () => {
-    const X = 512, wide = 205, top = 4, foot = LINE - 1, sky = air(61), tooth = [...Array(60)].map((_, i) => hash(i, 3)), hills = ridge(21, 0.5), wood = cedars(8, 3.4, 7), gx = 447, gy = LINE + 9, gh = 25,
-      bands = mist([[X - 122, 37, 52, 2.4], [X - 96, 41.3, 34, 1.9], [X + 104, 34, 46, 2.2], [X + 140, 38.2, 44, 2], [205, 25, 58, 2.3], [240, 29.4, 40, 1.8], [812, 22, 60, 2.3], [776, 26.4, 36, 1.8]]);
-    const land = (x, y, night) => {
-      const d = Math.abs(x - X) / wide, slope = d < 0.05 ? top + (hash(Math.round(x / 3), 1) - 0.4) * 1.1 : top + (foot - top) * clamp((d - 0.05) / 0.95) ** 0.72, hill = LINE - 3.5 - Math.abs(hills(x)) * 12, m = bands(x, y);
-      let light = night ? 0.4 * sky(x, y, 4, 66) : 1 - 0.27 * sky(x, y, 0, 56), shape = 0;
-      if (y > slope) {
-        const v = (y - top) / (foot - top), u = (x - X) / wide / (0.06 + v ** 1.39), i = Math.floor((u + 1) * 15), reach = 0.2 + tooth[i % 60] * 0.32 * (i % 2 ? 1 : 0.5), snow = v < reach && !(v > 0.07 && hash(i, 9) < 0.34 && Math.abs(((u + 1) * 15) % 1 - 0.5) < 0.2), side = x > X ? 1 : 0;
-        light = night ? (snow ? 0.62 + side * 0.36 : mix(0.1, 0.4, v ** 1.6)) : (snow ? 0.99 - (1 - side) * 0.22 : mix(0.03, 0.92, soft(0.1, 1, v)));
-        shape = 1;
-      }
-      if (y > hill) { const v = (y - hill) / (LINE - hill); light = night ? mix(0.04, 0.42, v) : mix(0.3, 0.97, v ** 0.8); shape = 1; }
-      light = mix(light, night ? 0.05 : 1, m); if (m > 0.1) shape = 0;
-      if (wood(x, LINE - 0.4 - y) && Math.abs(x - 480) > 74) { light = night ? 0.02 : 0.12; shape = 1; }
-      return [light, shape];
-    };
-    return (x, y, night) => {
-      if (torii((x - gx) / gh, (gy - y) / gh)) return [night ? 0.98 : 0, 1];
-      if (y < LINE) return land(x, y, night);
-      if (torii((x - gx - Math.sin(y * 1.7) * 0.7) / gh, (y - gy) / gh) && Math.floor(y) % 3) return [night ? 0.6 : 0.3, 1];
-      return null;
-    };
-  },
   // Rows of cedars, each one further into the mist, around one house with a light on.
   wood: () => {
     const rows = [[0.3, 17, 6.4, 40], [0.5, 22, 8.2, 52], [0.76, 30, 10.5, 63], [1, 41, 14.5, 75]].map(([k, high, wide, seed], i) => ({ k, hill: ridge(seed, 0.48), high, at: LINE - 13 + i * 4.3, tree: cedars(seed, wide, high, i * 0.14) })), hx = 470, sky = air(29);

@@ -19,7 +19,11 @@ export const SITES = {
   birds: { name: "Winter birds", url: "winterbirds.example", tone: "amber", page: `<h4>Winter birds</h4><p>Seen from the pier this month.</p>${lines([["Steller’s sea eagle", "2"], ["Harlequin duck", "14"], ["Slaty-backed gull", "31"], ["Red-crowned crane", "3"]])}` },
   rota: { name: "Rota", url: "rota.example", tone: "sky", page: `<h4>Rota</h4><p>Who opens the shop this week.</p>${lines([["Monday", "Aki", "8:00"], ["Tuesday", "Noor", "8:00"], ["Wednesday", "Aki", "9:30"], ["Thursday", "Sam", "8:00"], ["Friday", "Noor", "8:00"], ["Saturday", "Sam", "10:00"]])}<p>Swap a day by writing your name next to it.</p>` },
   orders: { name: "Orders", url: "orders.example", tone: "rose", page: `<h4>Orders</h4>${lines([["Paper, 120 g", "40"], ["Indigo ink", "6"], ["Twine", "12"]])}` },
-  library: { name: "Harbor library", url: "library.example", tone: "teal", page: '<h4>Harbor library</h4><p>Sign in to see your loans.</p><div class="sign"><i>Card number</i><b>Sign in with a passkey</b></div>' },
+};
+// Two pages of the settings.
+const TICK = '<i class="tick"><svg viewBox="0 0 16 16"><path d="m4 8.4 2.7 2.7L12 5.4"/></svg></i>', VIEWS = {
+  import: `<h4>Import from another browser</h4><ul><li><span>Bookmarks as pinned sites</span>${TICK}</li><li><span>Browsing history</span>${TICK}</li></ul><b class="press">Import selected</b>`,
+  guard: '<h4>Ads and trackers stop here</h4><p>The list comes with floe and is checked on your device.</p><ul><li><span>Ad &amp; tracker blocker</span><i class="switch"></i></li></ul>',
 };
 const BOX = { personal: ["Personal", "indigo"], work: ["Work", "rust"] };
 const glyph = (tab, place) => tab.site === "new" ? `<i class="ic mark">${MARKS[place]}</i>`
@@ -123,15 +127,16 @@ export function browser(host, first, { live = false, prints, sizes = "(max-width
   /* The page, or two of them. */
   function page(calm) {
     const ids = state.split ?? [state.active], tabs = ids.map((id) => state.tabs.find((t) => t.id === id)),
-      now = tabs.map((t) => (t ? t.site + (t.q ?? "") : "none")).join("|") + (state.split ? "2" : "");
+      now = state.view ?? tabs.map((t) => (t ? t.site + (t.q ?? "") : "none")).join("|") + (state.split ? "2" : "");
     if (now === seenPage) return;
     seenPage = panes.dataset.now = now;
     const quick = calm || still || !state.ready;
     for (const node of [...panes.children]) { if (quick) node.remove(); else { node.inert = true; fade(node, { opacity: getComputedStyle(node).opacity }, { opacity: 0 }, pace.go, () => node.remove()); } }
     tabs.forEach((tab, i) => {
       const node = document.createElement("div"), site = tab && SITES[tab.site];
-      node.className = `pane${tabs.length > 1 ? ` half ${"ab"[i]}` : ""}${!tab || tab.site === "new" ? " bare" : ""}`;
-      if (!tab) node.innerHTML = '<p class="none">No tab is open.</p>';
+      node.className = `pane${tabs.length > 1 ? ` half ${"ab"[i]}` : ""}${!state.view && (!tab || tab.site === "new") ? " bare" : ""}`;
+      if (state.view) node.innerHTML = VIEWS[state.view];
+      else if (!tab) node.innerHTML = '<p class="none">No tab is open.</p>';
       else if (tab.site === "new") node.innerHTML = `<div class="ask">${icon("search")}<span>Search or address</span></div>`;
       else if (tab.site === "found") node.innerHTML = `<h4>${safe(tab.q)}</h4><p>In floe, this would search the web. Here it stays on this page, so these are the sites there are to visit.</p><div class="found">${["ice", "tide", "trains", "tea", "maps", "birds"].map((id) => `<button type="button" data-visit="${id}">${SITES[id].name}<small>${SITES[id].url}</small></button>`).join("")}</div>`;
       else { node.innerHTML = site.page; node.style.setProperty("--c", `var(--box-${site.tone})`); }
@@ -149,7 +154,6 @@ export function browser(host, first, { live = false, prints, sizes = "(max-width
     for (const node of [...over.children]) { if (still) node.remove(); else fade(node, { opacity: getComputedStyle(node).opacity }, { opacity: 0 }, pace.go, () => node.remove()); }
     if (!now) return;
     const node = over.appendChild(document.createElement("div")); node.className = now;
-    if (now === "key") node.innerHTML = `${icon("key-round")}<div><b>floe can’t use passkeys on a Mac yet.</b><p>Sign in another way here, or finish in Safari.</p><u>Sign in with Safari</u></div>${icon("x")}`;
     if (now === "find") {
       const word = "tide";
       node.innerHTML = `<div class="ask">${icon("search")}<span></span><i class="caret"></i></div><ol>${[["tide", "Tide tables", "Open tab"], ["ice", "Sea ice atlas", "Visited today"], ["trains", "Night trains", "Pinned"]].map(([id, name, where]) => `<li>${glyph({ site: id })}<span>${name}</span><small>${where}</small></li>`).join("")}</ol>`;
@@ -177,6 +181,8 @@ export function browser(host, first, { live = false, prints, sizes = "(max-width
     seenSky = key;
     await Promise.allSettled(layers.map(([img]) => img.decode()));
     if (mine !== turn) return;
+    // A browser that cannot read these pictures keeps the plain color.
+    if (layers.some(([img]) => !img.naturalWidth)) return;
     const other = from.split("-")[0] !== state.place, lay = () => { for (const img of pictures.values()) img.style.opacity = 0; layers.forEach(([img, much], z) => { img.style.opacity = much; img.style.zIndex = z; }); };
     // Cell by cell, in the order of the pattern everything here is printed with.
     if (!still && !calm && from && prints && !document.hidden && (other || !live)) {
@@ -213,9 +219,7 @@ export const SCENES = {
     { wait: 1700, place: "coast", light: "dusk", ink: "bengara", dark: true, box: "work", active: "rota", folders: [{ id: "shop", name: "Shop" }], tabs: [T("tide", "pin"), T("rota", "shop"), T("orders", "shop"), T("mail", "tab", { site: "new" })] }],
   hours: ["dawn", "day", "golden", "dusk", "night"].map((light, i) => ({ wait: i && 1500, place: "sakura", light, ink: "shikon", dark: i > 2, active: "blank", tabs: [T("trains", "pin"), T("birds", "pin"), T("ice"), T("tea"), T("blank", "tab", { site: "new" })] })),
   quick: [{ place: "alpine", light: "night", ink: "gunjo", dark: true, over: "find", active: "blank", tabs: [T("trains", "pin"), T("ice"), T("tide"), T("blank", "tab", { site: "new" })] }],
-  bring: [
-    { place: "coast", light: "dawn", ink: "sumi", active: "library", tabs: [T("trains", "pin"), T("birds", "pin"), T("ice"), T("tide"), T("library")] },
-    { wait: 900, place: "coast", light: "dawn", ink: "sumi", over: "key", active: "library", tabs: [T("trains", "pin"), T("birds", "pin"), T("ice"), T("tide"), T("library")] }],
+  bring: ["import", "guard"].map((view, i) => ({ wait: i && 2200, place: "coast", light: "dawn", ink: "sumi", view, active: "blank", tabs: [T("trains", "pin"), T("birds", "pin"), T("ice"), T("tide"), T("blank", "tab", { site: "new" })] })),
 };
 
 // The light for a minute of the day: it stays for a while and then changes, so no two suns stand in the sky for long.

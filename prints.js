@@ -1,4 +1,4 @@
-import { BAYER, clock, ease, phone } from "./sprites.js";
+import { BAYER, clock, ease, phone } from "./clock.js";
 // Indigo prints made of small squares, and pictures that arrive the same way.
 // A cell is there once the tide has passed its place in an ordered (Bayer) pattern, so nothing ever fades.
 const dark = matchMedia("(prefers-color-scheme: dark)"), WIDE = 960, HIGH = 84, LINE = 54,
@@ -23,7 +23,7 @@ function read(name) {
 }
 
 // What a print shows in the middle, and where that is on a wide and on a narrow page.
-const HOME = { sun: [576, 0.735, 0.27], peak: [492, 0.52, 0.5], wood: [476, 0.52, 0.5] };
+const HOME = { sun: [576, 0.735, 0.27], wood: [476, 0.52, 0.5] };
 export async function print(canvas) {
   const name = canvas.dataset.print, c = canvas.getContext("2d", { willReadFrequently: true }), long = 1.9;
   let tone = await read(name), ink = INK(), cols = 0, from = 0, data, out, seen = false;

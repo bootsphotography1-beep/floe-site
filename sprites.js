@@ -1,43 +1,13 @@
+import { clock, ease, phone } from "./clock.js";
 // Small solid things, drawn with characters. Each one is a real 3D shape: it is turned, lit and measured
 // four by six times inside every character cell, and the character that fits what is there gets the place.
 // What moves leaves a wake that calms down again.
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t,
   hash = (a, b) => { const n = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return n - Math.floor(n); }, TAU = Math.PI * 2;
 
-// floe's S-curve, cubic-bezier(0.65, 0, 0.35, 1), worked out once.
-const CURVE = Float32Array.from({ length: 257 }, (_, i) => {
-  let a = 0, b = 1, t = 0;
-  for (let k = 0; k < 20; k++) { t = (a + b) / 2; if (3 * (1 - t) ** 2 * t * 0.65 + 3 * (1 - t) * t * t * 0.35 + t ** 3 < i / 256) a = t; else b = t; }
-  return 3 * (1 - t) * t * t + t ** 3;
-});
-export const ease = (x) => { x = clamp(x) * 256; const i = Math.min(255, Math.floor(x)); return lerp(CURVE[i], CURVE[i + 1], x - i); };
 const part = (p, a, b) => ease((p - a) / (b - a));
 
-// A phone gets fewer characters and fewer pictures a second.
-export const phone = matchMedia("(pointer: coarse)").matches || Math.min(innerWidth, innerHeight) < 600;
-
-// The ordered pattern that every wash of ink on the page is made with.
-export const BAYER = (() => { let m = [0]; for (let n = 1; n < 8; n *= 2) { const o = []; for (let y = 0; y < n * 2; y++) for (let x = 0; x < n * 2; x++) o.push(4 * m[(y % n) * n + (x % n)] + [0, 2, 3, 1][(y >= n) * 2 + (x >= n)]); m = o; } return Float32Array.from(m, (v) => (v + 0.5) / 64); })();
-
-// One clock for everything on the page that moves. Only what can be seen is on it, and each thing says how often it needs a turn.
-const live = new Set();
-let frame = 0, still = false;
-function tick(now) {
-  frame = 0;
-  for (const it of live) {
-    const gone = now - it.last;
-    if (gone < it.every - 2) continue;
-    const step = Math.min(0.25, gone / 1000); it.last = now; it.t += step; it.draw(it.t, step);
-  }
-  wake();
-}
-const wake = () => { if (!frame && live.size && !document.hidden && !still) frame = requestAnimationFrame(tick); };
-document.addEventListener("visibilitychange", () => { const now = performance.now(); for (const it of live) it.last = now; wake(); });
-export const clock = {
-  hold: (yes) => { still = yes; },
-  start(it) { if (!live.has(it)) { it.last = performance.now() - it.every; live.add(it); } wake(); },
-  stop(it) { live.delete(it); },
-};
+let still = false;
 
 /* Shapes. A face is a flat ring of points with a normal and a paint from 0 (dark) to 1 (light). */
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
@@ -280,23 +250,6 @@ function floe() {
     foam(u, v, t, i, j) { const row = this.rows - 1 - j; if (row > 2) return 0; const d = Math.abs(u - 0.5) * 2, w = 0.5 + 0.5 * Math.sin(i * 0.42 - t * 1.1 + row * 1.7) * Math.cos(i * 0.13 + t * 0.4); return clamp((1 - d) * 1.5) * w * [0.8, 0.5, 0.26][row]; },
   };
 }
-// A pile of tabs. The front one turns over, and lies next to the others: two pages, side by side.
-function tabs() {
-  const W = 1.5, H = 1.86, D = 0.07, card = (lines, dim = 1) => {
-    const z = D / 2 + 0.012, m = [...bar(rounded(W, H, 0.13), D, dim), plate(-W / 2 + 0.12, H / 2 - 0.3, W / 2 - 0.12, H / 2 - 0.13, z, 0.12)];
-    lines.forEach((to, i) => m.push(plate(-W / 2 + 0.16, H / 2 - 0.62 - i * 0.25, -W / 2 + 0.16 + to * (W - 0.32), H / 2 - 0.52 - i * 0.25, z, 0.4)));
-    return m;
-  }, front = card([0.9, 0.7, 0.96, 0.52]), page = card([0.6, 0.94, 0.8, 0.9]), rest = [card([]), card([])];
-  return {
-    wide: 4.5, high: 2.9, floor: 0.54, long: 2.3, rest: 4.6, wait: 1.6,
-    pose(p, t) {
-      const e = ease(p), open = this.n % 2 ? 1 - e : e, up = Math.sin(e * Math.PI), way = this.n % 2 ? -1 : 1,
-        all = place(-0.1 - 0.12 * open, Math.sin(t * 0.8) * 0.03, 0, 0.2 + Math.sin(t * 0.6) * 0.03, lerp(-0.52, -0.2, open) + Math.sin(t * 0.4) * 0.07 + this.lean * 0.3, 0), x = lerp(0, -0.78, open);
-      return [[rest[1], both(all, place(x + 0.62 * (1 - open * 0.5), 0.34, -1.1, 0, 0, 0))], [rest[0], both(all, place(x + 0.31 * (1 - open * 0.5), 0.17, -0.55, 0, 0, 0))], [page, both(all, place(x, 0, 0))],
-        [front, both(all, place(lerp(-0.31, 0.9, open), lerp(-0.17, 0, open), lerp(0.55, 0, open) + up * 0.95, 0, way * e * TAU, up * -0.16))]];
-    },
-  };
-}
 // A lock. The bow lifts, the whole thing turns once, and it closes again.
 function lock() {
   const body = [...bar(rounded(1.7, 1.3, 0.2), 0.62, 0.92), disc(0, 0.1, 0.17, 0.33, 0, 12), face([[-0.075, 0.05, 0.33], [0.075, 0.05, 0.33], [0.12, -0.34, 0.33], [-0.12, -0.34, 0.33]], 0, [0, 0, 0])],
@@ -309,7 +262,7 @@ function lock() {
     },
   };
 }
-const THINGS = { floe, tabs, lock };
+const THINGS = { floe, lock };
 export function sprite(canvas, kind = canvas.dataset.sprite, more) {
   const it = new Sprite(canvas, THINGS[kind](), more), box = canvas.closest("[data-touch]") ?? canvas;
   canvas.dataset.on = "";
