@@ -6,6 +6,8 @@ const $ = (id) => document.getElementById(id), root = document.documentElement,
   still = matchMedia("(prefers-reduced-motion: reduce)").matches, wide = matchMedia("(min-width: 1000px)"),
   S = "cubic-bezier(.65,0,.35,1)";
 
+if (/Windows/.test(navigator.userAgentData?.platform ?? navigator.userAgent)) root.classList.add("on-windows");
+
 // Each part begins when somebody gets there.
 function once(node, margin, go) {
   new IntersectionObserver((seen, o) => { if (seen.some((s) => s.isIntersecting)) { o.disconnect(); go(); } }, { rootMargin: margin }).observe(node);
@@ -28,7 +30,7 @@ function dawn(box, loaded) {
       asked = 0; if (over) return;
       const p = Math.min(1, Math.max(0, scrollY / room())) || 0; if (p === was) return; was = p;
       const past = p >= 1; box.style.visibility = past ? "hidden" : ""; box.style.pointerEvents = p > 0.4 ? "none" : "";
-      ticks.hold(p === 0); if (p) go();
+      ticks.hold(p === 0); if (p) { root.classList.add("begun"); go(); }
       send({ gone: p, off: past || document.hidden });
     }, ask = () => { asked ||= requestAnimationFrame(look); },
     // Without the picture there is only the page. A page that nobody sees yet has all the time it needs.

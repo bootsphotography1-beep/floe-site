@@ -92,7 +92,7 @@ nav a:focus-visible::after{transform:none;transform-origin:0 50%}
 
 /* The story: the text goes by on the left, and one window floats on the right. */
 .story{--g:clamp(36px,4.6vw,72px);position:relative;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);column-gap:var(--g);padding-bottom:128px}
-.beat{color:var(--ink);padding-block:clamp(64px,6.4vw,92px)}
+.beat{color:var(--ink);padding-block:clamp(84px,7.8vw,112px)}
 .beat::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:var(--line)}
 .beat p{margin-top:12px;max-width:33em}
 .beat h2+p{font-size:18px;color:var(--muted)}
@@ -112,11 +112,14 @@ nav a:focus-visible::after{transform:none;transform-origin:0 50%}
 .hero::before{display:none}
 .hero{min-height:min(600px,calc(100svh - 72px));padding-block:0 24px;display:flex;flex-direction:column;justify-content:center}
 .hero>p{font-size:20px;margin-top:20px}
-/* What there will be to download, in one plain row. A dot at the start of a line is cut off. */
-.beat .get,.get{display:flex;flex-wrap:wrap;clip-path:inset(0 0 0 24px);margin:26px 0 4px -28px;max-width:none;font-size:16px}
-.get>*{position:relative;margin:0;padding:6px 0 6px 28px;border:0;background:none;font-weight:500;line-height:1.5;color:inherit;cursor:default;white-space:nowrap}
-.get>*+*::before,.get>:first-child::before{content:"·";position:absolute;left:12px;color:var(--second)}
+/* What there is to download, in one plain row. A dot at the start of a line is cut off. */
+.beat .get,.get{display:flex;flex-wrap:wrap;clip-path:inset(-6px -6px -6px 20px);margin:26px 0 4px -28px;max-width:none;font-size:16px}
+.get>*{position:relative;margin-left:28px;padding:6px 0;font-weight:500;line-height:1.5;color:inherit;white-space:nowrap}
+.get>*+*::before{content:"·";position:absolute;left:-16px;color:var(--second)}
 .get>span{font-weight:400;color:var(--muted)}
+/* On Windows its own line is easier to find. The Mac still comes first. */
+.on-windows .win{color:inherit}
+.get a:hover,.build a:hover{text-underline-offset:.32em}
 .source{display:inline-block;padding:6px 0;align-self:flex-start;font-size:16px}
 .pin{position:sticky;grid-column:2;grid-row:1;align-self:start;--w:min(100%,(100svh - 238px)*1.568);top:max(0px,(100svh - 800px)/2)}
 .tell{grid-column:1;grid-row:1}
@@ -175,7 +178,6 @@ summary::before{content:"";width:12px;height:2px;background:var(--wave);transiti
 /* The one to try. */
 #try{padding-block:clamp(64px,6vw,88px)}
 .intro{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px clamp(24px,4vw,64px);align-items:end}
-.intro p{margin-top:10px;color:var(--muted);max-width:44em}
 .acts{display:flex;gap:26px}
 .push{min-height:44px;padding:0;font-size:16px;font-weight:500;border:0;background:none;color:var(--accent);text-decoration:underline 1px color-mix(in srgb,currentColor 40%,transparent);text-underline-offset:.32em;cursor:pointer;white-space:nowrap;transition:transform 140ms var(--s)}
 .push:active{transform:scale(.97)}
@@ -219,9 +221,11 @@ input[type=range]:active::-moz-range-thumb{transform:scale(1.14)}
 footer{color-scheme:dark;position:relative;height:clamp(500px,60vw,900px);overflow:clip;color:#D9E9E8;--second:#A1676F;--muted:#E6C5C0;background:linear-gradient(#0000 66px,#040F22 0)}
 .art,.art canvas{position:absolute;inset:0}
 .art canvas{inset:0 auto auto 0;image-rendering:pixelated}
-footer .get{position:absolute;inset:auto var(--side) clamp(16px,2vw,28px);justify-content:center;margin:0;clip-path:none}
-footer .get>*{padding-inline:14px}
-footer .get>*+*::before{left:-3px}footer .get>:first-child::before{display:none}
+.last{position:absolute;inset:auto var(--side) 12px;text-align:center}
+footer .get{justify-content:center;margin:0;clip-path:none}
+footer .get>:first-child{margin-left:0}
+.build{font-size:14px;line-height:1.5;color:var(--muted)}
+.build a{display:inline-block;margin-left:10px;padding:2px 0;color:inherit}
 
 /* The page begins as a picture too: dawn, while everything loads. It stands over the page, which waits in place
    under it, and goes away dot by dot over the first stretch of scrolling. */
@@ -232,6 +236,8 @@ footer .get>*+*::before{left:-3px}footer .get>:first-child::before{display:none}
 .splash .dawn:not([data-on]){animation:part 300ms 4s linear both}
 .splash #page{position:sticky;top:0}
 .splash .room{display:block;height:85svh}
+/* Nobody sees the windows further down until the first scroll, and painting them would hold up the picture. */
+.splash:not(.begun) .beat .window{visibility:hidden}.splash:not(.begun) .beat .frame::after{display:none}
 .burst{position:absolute;z-index:4;width:0;height:0;pointer-events:none}
 .burst i{position:absolute;left:0;top:-1px;width:12px!important;height:2px!important;background:var(--wave)!important;-webkit-mask:none!important;mask:none!important;animation:none!important}
 
@@ -486,11 +492,22 @@ footer .get>*+*::before{left:-3px}footer .get>:first-child::before{display:none}
   .set label span{text-align:center}
   .set .sun{grid-column:1/-1}
   output{text-align:left;padding-left:6px}
-  .get{font-size:15px}.hero .get{margin-left:-24px;clip-path:inset(0 0 0 20px)}.hero .get>*{padding-left:24px}.hero .get>*+*::before,.hero .get>:first-child::before{left:9px}
+  .get{font-size:15px}.hero .get{margin-left:-24px;clip-path:inset(-6px -6px -6px 16px)}.get>*{margin-left:24px}.get>*+*::before{left:-14px}
   .tide{left:3px}
-  footer .get>*{padding-inline:11px}footer .get>span{flex-basis:100%;text-align:center;padding-top:0}footer .get>span::before{display:none}
+  .build{font-size:13px}.build a{margin-left:6px}
   .vault .top{grid-template-columns:minmax(0,1fr)}
   .vault .sprite{height:150px;order:-1}
+}
+/* The smallest phones need a line more under the picture. */
+@media(max-width:379px){
+  .get{font-size:14px}
+  footer{height:524px}.art{bottom:24px}
+  .build a{display:table;margin:0 auto}
+}
+@media(max-width:345px){
+  .get>*+*::before{display:none}
+  footer .get>*{flex-basis:100%;margin-left:0;padding:1px 0}
+  footer .get>a{flex-basis:auto}
 }
 </style>
 </head>
@@ -519,41 +536,36 @@ footer .get>*+*::before{left:-3px}footer .get>:first-child::before{display:none}
     <section class="beat hero" data-scene="start">
       <h1>A calm browser for Mac and&nbsp;Windows</h1>
       <p>Open source, fast and encrypted.</p>
-      <p class="get"><button type="button" disabled>Download for Mac</button><button type="button" disabled>Download for Windows</button><span>Coming soon</span></p>
+      <p class="get"><a href="https://github.com/bootsphotography1-beep/drift-browser/releases/latest/download/floe-0.1.0-macOS.dmg">Download for Mac</a><span class="win">Windows coming soon</span></p>
       <a class="source" href="https://github.com/bootsphotography1-beep/drift-browser">Source on GitHub</a>
     </section>
     <section class="beat later" id="features" data-scene="split">
       <h2>Two pages, side by side</h2>
-      <p>Drag tabs together to see up to four pages.</p>
       <div class="frame" role="img" aria-label="Split View in floe: an article about sea ice next to a tide table."></div>
     </section>
     <section class="beat later" data-scene="saved">
       <h2>Saved tabs keep their place</h2>
-      <p>Saved tabs stay in your list after closing.</p>
       <div class="frame" role="img" aria-label="The sidebar in floe: pinned tabs on top, then a Saved section with two rows and a thin line under it, then the open tabs."></div>
     </section>
     <section class="beat later" data-scene="boxes">
       <h2>Work and home, kept apart</h2>
-      <p>Each container has its own tabs and sign-ins.</p>
       <div class="frame" role="img" aria-label="The Work container in floe at dusk, with its own pinned tab and a folder named Shop."></div>
     </section>
     <section class="beat later" id="day" data-scene="hours">
       <h2>A new tab that knows what time it is</h2>
-      <p>Pick one of four places that follow your day.</p>
       <div class="frame" role="img" aria-label="A new tab in floe that looks out on a mountain behind cherry blossom, in the light of the hour."></div>
     </section>
     <section class="beat later" id="speed" data-scene="quick">
       <h2>Open in about a third of a second</h2>
-      <p>Cold launch on a Mac, in development builds.</p>
+      <p>Cold launch on a Mac. Results overlap with Chrome.</p>
       <dl class="bars" id="bars">
         <dt class="now">floe</dt><dd><i style="--ms:351"></i><span>351 ms</span></dd>
         <dt>Chrome</dt><dd><i style="--ms:400"></i><span>about 400 ms</span></dd>
         <dt>Older floe</dt><dd><i style="--ms:481"></i><span>481 ms</span></dd>
       </dl>
-      <p class="fine">Chrome and floe results overlap.</p>
       <details>
         <summary>More measurements</summary>
-        <p class="fine">Medians of six runs on a MacBook Air that was in use, December 2026, from a cold launch to the first key you can press. Single runs of floe and Chrome overlap, so read that gap as a small one.</p>
+        <p class="fine">Medians of six runs of development builds on a MacBook Air in use, December 2026, timed to the first key you can press.</p>
         <dl class="facts">
           <dt>Warm launch on the same Mac</dt><dd>372 ms<span>Chrome about 395, older floe 474</span></dd>
           <dt>Address bar suggestions on Windows, 95 of 100 within</dt><dd>4.1 ms<span>was 5.3 ms</span></dd>
@@ -561,13 +573,11 @@ footer .get>*+*::before{left:-3px}footer .get>:first-child::before{display:none}
           <dt>Longest frame while a new tab opens on Windows</dt><dd>under 77 ms</dd>
           <dt>Frames dropped while folding 1,000 tabs on a Mac</dt><dd>under 2%<span>was 65%</span></dd>
         </dl>
-        <p class="fine">Your computer will give other numbers.</p>
       </details>
       <div class="frame" role="img" aria-label="The search in floe at night: the word tide finds an open tab named Tide tables."></div>
     </section>
     <section class="beat later" data-scene="bring">
       <h2>Bring your things, leave the ads</h2>
-      <p>Import your data and block common ads and trackers.</p>
       <div class="frame" role="img" aria-label="Settings in floe: bookmarks and history ready to import, then the ad and tracker blocker, turned on."></div>
     </section>
   </div>
@@ -581,18 +591,17 @@ footer .get>*+*::before{left:-3px}footer .get>:first-child::before{display:none}
       <canvas class="sprite" data-sprite="lock" aria-hidden="true"></canvas>
     </div>
     <div class="three">
-      <div><h3>Encrypted on your device</h3><p>floe encrypts its own saved tabs, pins, settings and history files.</p></div>
-      <div><h3>Your profile key</h3><p>Stored in macOS Keychain or Windows Credential Manager.</p></div>
-      <div><h3>What this does not cover</h3><p>The web engine can keep separate readable history, cookies and caches. Full-folder backups can include these records. Downloads are ordinary files. No outside audit yet.</p></div>
+      <div><h3>Encrypted on your device</h3><p>floe’s own saved tabs, pins, settings and history files.</p></div>
+      <div><h3>Your profile key</h3><p>In macOS Keychain or Windows Credential Manager.</p></div>
+      <div><h3>Not encrypted by floe</h3><p>The web engine’s own history, cookies and caches, full-folder backups of them, and downloads. No outside audit yet.</p></div>
     </div>
-    <div class="links"><a href="https://github.com/bootsphotography1-beep/drift-browser">Source code</a><a href="https://github.com/bootsphotography1-beep/drift-browser/blob/staging/LICENSE">MIT license</a><a href="https://github.com/bootsphotography1-beep/drift-browser/blob/staging/THIRD-PARTY-NOTICES.md">Third-party notices</a><a href="https://github.com/bootsphotography1-beep/drift-browser/blob/staging/docs/security.md">Full security page</a><a href="mailto:bootsphotography1@gmail.com?subject=%5Bfloe%20security%5D%20">Report a problem privately</a><details><summary>Legal</summary><p>This page sets no cookies and has no analytics. Mac and macOS are trademarks of Apple. Windows is a trademark of Microsoft. Chrome is a trademark of Google.</p></details></div>
+    <div class="links"><a href="https://github.com/bootsphotography1-beep/drift-browser/blob/staging/LICENSE">License</a><a href="https://github.com/bootsphotography1-beep/drift-browser/blob/staging/THIRD-PARTY-NOTICES.md">Third-party notices</a><a href="https://github.com/bootsphotography1-beep/drift-browser/blob/staging/docs/security.md">Security</a><a href="mailto:bootsphotography1@gmail.com?subject=%5Bfloe%20security%5D%20">Report a problem</a><details><summary>Legal</summary><p>Mac and macOS are trademarks of Apple, Windows of Microsoft and Chrome of Google.</p></details></div>
   </div>
 </section>
 
 <section id="try" class="wrap later">
   <div class="intro">
-    <div><h2>Try it right here</h2>
-    <p>Demo sites only. Nothing you type leaves this page.</p></div>
+    <div><h2>Try it</h2></div>
     <div class="acts"><button class="push" id="pinit" type="button">Pin tab</button><button class="push" id="saveit" type="button">Move to Saved</button></div>
   </div>
   <div class="day">
@@ -614,7 +623,11 @@ footer .get>*+*::before{left:-3px}footer .get>:first-child::before{display:none}
 </main>
 <footer id="end">
   <div class="art" id="art" role="img" aria-label="The word floe rising from patterned waves, under a setting sun with the floe mark on it."><canvas></canvas><canvas></canvas><canvas></canvas><canvas></canvas></div>
-  <p class="get"><button type="button" disabled>Download for Mac</button><button type="button" disabled>Download for Windows</button><span>Coming soon</span></p>
+  <div class="last">
+    <p class="get"><a href="https://github.com/bootsphotography1-beep/drift-browser/releases/latest/download/floe-0.1.0-macOS.dmg">Download for Mac</a><span class="win">Windows coming soon</span></p>
+    <!-- What the Mac build needs, and its version. This line is the only place that says so. The file name in the two download links carries the version too. -->
+    <p class="build"><span>macOS 11+ · Apple Silicon · v0.1.0</span> <a href="https://github.com/bootsphotography1-beep/drift-browser/releases/latest">Notes and SHA-256</a></p>
+  </div>
 </footer>
 </div>
 <div class="room" id="room" aria-hidden="true"></div>

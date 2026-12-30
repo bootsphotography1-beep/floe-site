@@ -19,6 +19,8 @@ One page. Open `index.html` through any static server, for example `python3 -m h
 
 On a wide page the window stays beside the text and changes with it. On a narrow one every part has a window of its own. With reduced motion turned on, nothing moves by itself, the things made of characters stand still, and the window changes at once. Phones get fewer characters and fewer pictures a second.
 
+For a new Mac release, change the file name in the two `Download for Mac` links and the one line `class="build"` at the end of `index.html`.
+
 The page keeps nothing in the browser. A link to a part of the page (`#privacy`) opens there, without the picture in front.
 
 ## License
