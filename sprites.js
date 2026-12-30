@@ -27,7 +27,7 @@ function tick(now) {
   for (const it of live) {
     const gone = now - it.last;
     if (gone < it.every - 2) continue;
-    it.last = now; it.t += Math.min(0.1, gone / 1000); it.draw(it.t, Math.min(0.1, gone / 1000));
+    const step = Math.min(0.25, gone / 1000); it.last = now; it.t += step; it.draw(it.t, step);
   }
   wake();
 }

@@ -97,10 +97,11 @@ export function develop(view, next, { blank = false, ink = true } = {}) {
   const cells = (a, b) => { c.beginPath(); for (let k = a; k < b; k++) for (const [x, y] of steps[k]) for (let Y = y; Y < rows; Y += 8) for (let X = x; X < cols; X += 8) c.rect(X * size, Y * size, size, size); };
   return new Promise((done) => {
     let a = 0, b = 0;
-    const long = blank ? 1.7 : ink ? 1.25 : 0.9, it = {
+    const from = performance.now(), long = blank ? 1.7 : ink ? 1.25 : 0.9, it = {
       t: 0, last: 0, every: phone ? 33 : 24,
-      draw(t) {
-        const p = t / long, A = ink ? Math.round(ease(p / 0.56) * 64) : 0, B = Math.round(ease(ink ? (p - 0.4) / 0.6 : p) * 64);
+      // By the clock on the wall: where pictures come slowly it takes bigger steps, not more time.
+      draw() {
+        const p = (performance.now() - from) / 1000 / long, A = ink ? Math.round(ease(p / 0.56) * 64) : 0, B = Math.round(ease(ink ? (p - 0.4) / 0.6 : p) * 64);
         if (A > a) { c.save(); cells(a, A); c.clip(); c.drawImage(sheet, 0, 0, cols * size, rows * size); c.restore(); a = A; }
         if (B > b) { c.save(); cells(b, B); c.clip(); c.drawImage(full, 0, 0); c.restore(); b = B; }
         if (p >= 1) end(true);

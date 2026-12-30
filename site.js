@@ -201,7 +201,8 @@ function race() {
 // What is drawn with characters comes once the water is there. Until then the graphics card is busy, and everything would wait for it.
 let drawn, afloat;
 const sprites = () => (drawn ??= import("./sprites.js").then((m) => { afloat = m.default(still, below); return m; })),
-  calm = window.requestIdleCallback ?? ((go) => setTimeout(go, 60)), start = async () => {
+  // A quiet moment, but a busy computer does not get to put it off for long.
+  calm = window.requestIdleCallback ? (go) => requestIdleCallback(go, { timeout: 400 }) : (go) => setTimeout(go, 60), start = async () => {
     await Promise.allSettled(document.querySelector(".water").getAnimations().map((a) => a.finished));
     await new Promise((go) => calm(go)); await sprites(); await afloat;
     if (!still) document.querySelector(".perch").animate([{ transform: "translateY(-28%)", opacity: 0 }, { transform: "translateY(-100%)", opacity: 1 }], { duration: 1400, easing: S });

@@ -39,7 +39,9 @@
   --page:1480px;--side:clamp(20px,4vw,56px);--out:clamp(11px,1.5vw,22px);--gap:clamp(56px,5.2vw,80px)
 }
 *{box-sizing:border-box}
-html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%}
+/* A link from elsewhere opens at its part. Only links on the page travel there. */
+html.calm{scroll-behavior:smooth}
 body{margin:0;position:relative;background:var(--canvas);background-image:url(img/paper-light.png);color:var(--ink);font:16px/1.55 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
 @media(prefers-color-scheme:dark){body{background-image:url(img/paper-dark.png)}}
 /* One grain of the paper is one pixel of the screen. Anything else has to be scaled for every repaint. */
@@ -418,7 +420,7 @@ footer p{margin-top:4px;max-width:66em;font-size:14px}
 @keyframes home{from{transform:translate(calc(50vw - max(0px,(100vw - var(--page))/2) - var(--side) - 109px),calc(44svh - 60px)) scale(3.5)}to{transform:none}}
 @keyframes show{from{opacity:0}}
 @keyframes part{to{opacity:0;visibility:hidden}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,::before,::after{transition:none!important}}
+@media(prefers-reduced-motion:reduce){html.calm{scroll-behavior:auto}*,::before,::after{transition:none!important}}
 
 @media(scripting:none){.later{content-visibility:visible}.field:not(.fl *),.sprite,.print,.sun canvas,#sea,#name,#try,.beat .frame{display:none}}
 @media(min-width:1000px){.beat .frame{display:none}}
