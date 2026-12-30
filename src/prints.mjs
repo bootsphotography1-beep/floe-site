@@ -73,32 +73,6 @@ const PRINTS = {
       return null;
     };
   },
-  // Drift ice in front of snowy mountains. Every peak has a side in the light and a side in the shade.
-  ice: () => {
-    const rand = dice(77), R = 9.5, SX = 446, SY = 15, floes = [], sky = air(83), rough = ridge(33, 0.62, 9),
-      far = [[60, 33, 1.1, 0.9], [168, 26, 0.8, 1], [262, 36, 1, 0.8], [352, 24, 0.9, 1.1], [430, 27, 0.7, 0.8], [505, 36, 0.8, 0.9], [688, 30, 0.8, 0.8], [770, 39, 1, 0.9], [868, 28, 0.9, 0.8], [940, 37, 0.8, 1]],
-      near = [[8, 22, 0.6, 0.62], [118, 34, 0.78, 0.6], [210, 20, 0.5, 0.6], [312, 28, 0.6, 0.7], [398, 14, 0.4, 0.42], [572, 44, 0.86, 0.72], [640, 25, 0.5, 0.6], [728, 22, 0.5, 0.55], [826, 34, 0.7, 0.64], [905, 19, 0.5, 0.5]];
-    for (let i = 0; i < 90; i++) { const deep = rand() ** 1.2, y = LINE + 2.4 + deep * 22, w = (5 + rand() * 9) * (0.5 + deep * 1.3), x = rand() * W; if (!floes.some((f) => Math.abs(f[0] - x) < (f[2] + w) * 1.05 && Math.abs(f[1] - y) < 3.2 + deep * 2.4)) floes.push([x, y, w, 0.8 + deep * 1.4 + rand() * 0.5, rand() * 9, 0.9 + deep * 1.2]); }
-    const range = (list, x, y, night, pale) => {
-      let best = null, top = 99;
-      for (const p of list) { const [at, high, l, r] = p, c = LINE - high + Math.abs(x - at) * (x < at ? l : r) + rough(x * 1.7 % W) * 9; if (c < top) { top = c; best = p; } }
-      if (y < top) return null;
-      const [at, high] = best, down = y - (LINE - high), bend = (hash(Math.floor(down / 5), at) - 0.5) * 3.4, next = (hash(Math.floor(down / 5) + 1, at) - 0.5) * 3.4, spine = at + mix(bend, next, (down / 5) % 1) * Math.min(1, down / 6) + down * 0.2, left = x < spine, v = down / high, off = Math.abs(x - spine), rib = ((off * 0.17 + hash(Math.floor(down / 3.4 - off * 0.3), at) * 0.55 + hash(at, 2)) % 1 + 1) % 1, crest = y - top < 1.1, rock = crest && left && !night ? v < 0.75 : off > 1.4 && rib < 0.27 && v > 0.1;
-      const day = left ? (crest && rock ? 0.12 : rock ? 0.42 : 1) : rock ? 0.0 : 0.3, dusk = left ? (rock ? 0.4 : 1) : rock ? 0 : 0.2;
-      return night ? mix(dusk * (pale ? 0.62 : 1), 0.3, soft(0.45, 1, v)) : mix(mix(day, 1, pale ? 0.42 : 0), 0.97, soft(0.4, 1, v));
-    };
-    return (x, y, night) => {
-      for (const [fx, fy, w, h, n, thick] of floes) {
-        const edge = w * (0.86 + 0.14 * Math.sin(Math.atan2((y - fy) * 5, x - fx) * 3 + n) + 0.07 * Math.sin(x * 0.9 + n)), dx = (x - fx) / edge; if (Math.abs(dx) >= 1) continue;
-        const r = h * Math.sqrt(1 - dx * dx * dx * dx), up = y - fy; if (up > -r && up < r) return [night ? 0.98 : 1, 1, 1]; if (up >= r && up < r + thick) return [night ? 0.42 : 0.1, 1, 1];
-      }
-      if (y >= LINE) return null;
-      const d = Math.hypot(x - SX, y - SY), hit = range(near, x, y, night, false) ?? range(far, x, y, night, true);
-      if (hit !== null) return [hit, 1];
-      if (d < R) return [night ? 1 : mix(0.02, 0.5, (y - SY + R) / R / 2), 1];
-      const halo = 1 - soft(R, R * (night ? 2.3 : 1.7), d); return [night ? 0.34 * sky(x, y, 4, 62) + 0.22 * halo : 1 - 0.3 * sky(x, y, -4, 58) * (1 - halo), 0];
-    };
-  },
   // Rows of cedars, each one further into the mist, around one house with a light on.
   wood: () => {
     const rows = [[0.3, 17, 6.4, 40], [0.5, 22, 8.2, 52], [0.76, 30, 10.5, 63], [1, 41, 14.5, 75]].map(([k, high, wide, seed], i) => ({ k, hill: ridge(seed, 0.48), high, at: LINE - 13 + i * 4.3, tree: cedars(seed, wide, high, i * 0.14) })), hx = 470, sky = air(29);
@@ -125,8 +99,8 @@ function light(at, x, y, night) {
   let [v, shape] = own ?? [0, 0];
   if (!own) {
     const down = (y - LINE) / (H - LINE), wave = Math.sin(y * 2.1 + Math.sin(x * 0.045) * 2) * (0.6 + down * 3.4), from = at(x + wave, LINE - 0.6 - (y - LINE) * 1.55, night) ?? [night ? 0 : 1, 0], glint = Math.sin(y * TAU / 3.1 + Math.sin(x * 0.06 + y * 0.4) * 1.6) * 0.5 + 0.5;
-    v = night ? from[0] * mix(0.72, 0.3, down) * (0.5 + glint * 0.6) + 0.04 : 1 - (1 - from[0]) * mix(0.78, 0.34, down) * (0.5 + glint * 0.6) - (at.wet ? 0.3 : 0.1) * glint * (1 - down);
-    shape = 0; v = mix(v, night ? 0 : 1, soft(at.wet ? 0.5 : 0.28, 1, down));
+    v = night ? from[0] * mix(0.72, 0.3, down) * (0.5 + glint * 0.6) + 0.04 : 1 - (1 - from[0]) * mix(0.78, 0.34, down) * (0.5 + glint * 0.6) - 0.1 * glint * (1 - down);
+    shape = 0; v = mix(v, night ? 0 : 1, soft(0.28, 1, down));
   }
   return [mix(night ? 0 : 1, v, own?.[1] ? 1 : soft(1, 12, y)), shape];
 }
@@ -160,7 +134,7 @@ function png(name, w, h, bits, type, rows, more = []) {
 const only = process.argv[2];
 for (const [name, make] of Object.entries(PRINTS)) for (const night of [false, true]) {
   if (only && only !== name) continue;
-  const at = Object.assign(make(), { wet: name === "ice" }), p = print(at, night), long = W / 4 + 1, rows = Buffer.alloc(long * H);
+  const at = make(), p = print(at, night), long = W / 4 + 1, rows = Buffer.alloc(long * H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) rows[y * long + 1 + (x >> 2)] |= p[y * W + x] << (6 - (x & 3) * 2);
   png(`print-${name}-${night ? "dark" : "light"}`, W, H, 2, 0, rows);
 }

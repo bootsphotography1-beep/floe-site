@@ -309,15 +309,7 @@ function lock() {
     },
   };
 }
-// The desk that is on its way. Its screen fills up as the scene arrives.
-function desk() {
-  const top = box(2.5, 0.1, 1.05, 0, -0.42, 0.1, 0.8), legs = [-1.08, 1.08].flatMap((x) => [-0.3, 0.5].flatMap((z) => box(0.12, 0.66, 0.12, x, -0.8, z, 0.6))), stand = [...box(0.16, 0.3, 0.1, 0, -0.24, -0.12, 0.7), ...box(0.7, 0.05, 0.36, 0, -0.35, -0.08, 0.7)], shell = bar(rounded(2.05, 1.24, 0.1), 0.1, 1);
-  return {
-    wide: 3.7, high: 2.7, floor: 0.52, auto: false, long: 2, rest: 9, level: 0, seen: 0,
-    pose(p, t) { this.seen += (this.level - this.seen) * 0.2; const all = place(0, 0, 0, 0.32, t * 1.5 - 0.6, 0), y = -0.52 + this.seen * 1.04; return [[top, all], [legs, all], [stand, all], [shell, both(all, place(0, 0.5, -0.1))], [[plate(-0.92, -0.52, 0.92, y, 0.063, 0.06)], both(all, place(0, 0.5, -0.1))]]; },
-  };
-}
-const THINGS = { floe, tabs, lock, desk };
+const THINGS = { floe, tabs, lock };
 export function sprite(canvas, kind = canvas.dataset.sprite, more) {
   const it = new Sprite(canvas, THINGS[kind](), more), box = canvas.closest("[data-touch]") ?? canvas;
   canvas.dataset.on = "";
@@ -367,7 +359,8 @@ export default function start(reduced, go) {
   // The ice comes first. The rest is made one at a time in quiet moments, once somebody goes on.
   const next = () => new Promise((done) => {
     const c = left.shift(); if (!c) return;
-    const steps = making(...cells(c.clientWidth), dark.matches), go = () => { if (steps.next().done) { all.push(sprite(c)); done(); } else idle(go, { timeout: 300 }); };
+    // On the indigo stage it is always night.
+    const night = !!c.closest(".vault"), steps = making(...cells(c.clientWidth), night || dark.matches), go = () => { if (steps.next().done) { all.push(sprite(c, undefined, night ? { night } : {})); done(); } else idle(go, { timeout: 300 }); };
     idle(go, { timeout: 300 });
   }), first = next(), more = () => next().then(more);
   go(() => first.then(more));

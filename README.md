@@ -4,22 +4,20 @@ The website of [floe](https://github.com/bootsphotography1-beep/drift-browser), 
 
 One page. Open `index.html` through any static server, for example `python3 -m http.server`.
 
-- `index.html` holds the page and its styles. Colors, the S-curve and the brush mark come from floe.
-- `site.js` runs the time-of-day view, the launch bars and everything that moves with the page.
-- `sprites.js` draws the things made of characters: the ice on the window, the pile of tabs, the lock, the desk in the loader and the ribbon of water between two parts. They are small 3D shapes, and the characters are picked by how well they fit. It also holds the one clock that everything on the page moves by.
-- `marks.js` draws the water marks: the sea under the window, the small pictures, the letters and the big name.
-- `prints.js` shows the ink prints: the sun behind the window, and the peak, the ice and the forest that stand on the line between two parts. They grow out of their horizon, and after that only the water moves. It also draws the picture in the new tab as a print first and lets its colors come in cell by cell, and it does the same when the place changes. The day slider has its dots from here too.
+- `index.html` holds the page, its styles and the first state of the window. Colors, the S-curve and the brush mark come from floe.
+- `browser.js` is floe in small: the window that floats beside the text, and the one to try. Its rows, wording and six inks follow the app. The sites in it are made up, and it never asks the network for a page. `SCENES` says what the window shows next to each part of the text.
+- `icons.js` holds the icons in that window. They are the ones the app uses.
+- `site.js` runs the story, the window to try, the launch bars and everything that moves with the page.
+- `sprites.js` draws the things made of characters: the ice behind the window, the pile of tabs, the lock and the ribbon of water between two parts. They are small 3D shapes, and the characters are picked by how well they fit. It also holds the one clock that everything on the page moves by.
+- `marks.js` draws the water marks: the sea under the window, the letters and the big name.
+- `prints.js` shows the ink prints: the sun behind the window, the forest on the privacy stage and the peak near the end. They grow out of their horizon, and after that only the water moves. It also changes one place in the window into the next, cell by cell. The day slider has its dots from here too.
 - `src/prints.mjs` paints those prints and the paper grain and saves them as small pictures in `img` (`print-*.png` and `paper-*.png`). Three tones each, with an 8 by 8 Bayer pattern for the sky and the water and Floyd-Steinberg for the shapes. It needs nothing but Node. After a change, run `node src/prints.mjs`, or name one: `node src/prints.mjs peak`.
-- `img` holds pictures of the real app, the prints and the paper. The sites shown in the app are made up.
-- `room.js` is the desk on the ice, made with [three.js](https://threejs.org). It is loaded only when somebody gets near it. Its source is `src/room.js`; after a change, build it again:
+- `img/sky` holds floe's four new tab places at five hours of the day, painted with the app's own scenery and light. `img/card.webp` is the picture that links to the page show.
 
-  ```sh
-  npm install --no-save three@0.188.0 esbuild@0.25.0
-  npx esbuild src/room.js --bundle --minify --format=esm --legal-comments=inline --outfile=room.js
-  ```
+On a wide page the window stays beside the text and changes with it. On a narrow one every part has a window of its own. With reduced motion turned on, nothing moves by itself, the things made of characters stand still, and the window changes at once. Phones get fewer characters and fewer pictures a second.
 
-With reduced motion turned on, nothing moves by itself, the things made of characters stand still, the prints are simply there and the 3D scene is never loaded. Phones get fewer characters and fewer pictures a second. A phone with little memory, a slow line or data saver keeps the picture in place of the 3D scene, and so does one that cannot keep up.
+The page keeps one note in the browser (`localStorage.floe`), so the opening plays only on the first visit.
 
 ## License
 
-[MIT](LICENSE). three.js is under the [MIT license](LICENSE-three.txt) too. Junicode is under the [SIL Open Font License 1.1](fonts/OFL-Junicode.txt).
+[MIT](LICENSE). The icons in the window are from [Lucide](https://lucide.dev), under the [ISC license](LICENSE-lucide.txt). The sun and moon of the light switch are from the free set of [Hugeicons](https://hugeicons.com), under the [MIT license](LICENSE-hugeicons.txt). Junicode is under the [SIL Open Font License 1.1](fonts/OFL-Junicode.txt). The sidebar proportions are adapted from Laris Lite by Thestudios, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

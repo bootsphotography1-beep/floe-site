@@ -82,7 +82,7 @@ function sea(canvas) {
         if (y < top) return;
         const v = (y - top) / (h - top), wave = swell(u, v, t), hit = ring(it, x, y, t),
           d = (1 - v) ** 1.5 * (0.62 + 0.55 * wave) + hit * 0.9;
-        if (hash(i, j) > 0.3 + d * 1.2) return;
+        if (hash(i, j) > (0.3 + d * 1.2) * soft(Math.min(u, 1 - u) * 7)) return;
         return [0.16 + d, (1 - v) * 2.1 + wave * 0.9 + hit * 2, 0];
       });
     },
@@ -93,46 +93,6 @@ function sea(canvas) {
 // Small pictures for each part. h goes from 0 to 1 while a pointer or finger is there.
 const LINES = [0.62, 0.86, 0.48, 0.74, 0.92, 0.56, 0.8, 0.66, 0.5, 0.88, 0.7, 0.6];
 const FIELDS = {
-  // Two groups that never mix.
-  apart: (i, j, n, m, t, h) => {
-    const u = i / n, gap = 0.035 + h * 0.05, side = u < 0.5 ? -1 : 1; if (Math.abs(u - 0.5) < gap) return;
-    const d = 0.5 + 0.42 * Math.sin((side < 0 ? i * 0.35 + j * 0.5 : j * 1.1 - i * 0.16) + t * 0.7);
-    return side < 0 ? [0.35 + d * 0.6, 1 + d * 2] : [d * 0.75, 1 + d];
-  },
-  // A list: pins on top, and a folder that opens.
-  folder: (i, j, n, m, t, h) => {
-    const x = i / n; if (x < 0.07) return;
-    if (j === 1) return i % 4 === 2 && x < 0.62 ? [1, 3] : i % 4 === 1 && x < 0.62 ? [0.5, 3] : 0;
-    if (j < 3) return;
-    const kid = j > 3 && j < 8, from = kid ? 0.16 : 0.07, open = kid ? soft((0.35 + 0.65 * h + 0.35 * Math.sin(t * 0.6)) * 2.2 - (j - 4) * 0.28) : 1;
-    const to = from + LINES[j % 12] * 0.72 * open; if (x < from || x > to) return;
-    return [0.92, j === 3 ? 3 : kid ? 1.8 : 0.9];
-  },
-  // One line is found among many.
-  search: (i, j, n, m, t, h) => {
-    const x = i / n; if (x < 0.07 || x > 0.07 + LINES[(j * 5) % 12] * 0.86) return;
-    const pick = ((t * (0.42 + h * 0.5)) % (m - 2)) + 1, step = Math.floor(pick) + soft((pick % 1) * 3 - 2), near = clamp(1 - Math.abs(j - step));
-    return [0.55 + near * 0.45, 0.5 + near * 2.5, near * 0.5];
-  },
-  // Tabs go to sleep one by one, and wake when you come back.
-  sleep: (i, j, n, m, t, h) => {
-    const block = Math.floor(i / 5); if (i % 5 === 4 || j < 1 || j > m - 2) return;
-    const awake = Math.max(soft(h * 1.6 - block * 0.08), soft(Math.sin(t * 0.5 - block * 0.72) * 1.4 - 0.1));
-    return [0.22 + awake * 0.74, 0.4 + awake * 2.6];
-  },
-  // The stream meets a line, and some of it stops there. Paused, it all goes through.
-  block: (i, j, n, m, t, h) => {
-    const wall = Math.round(n * 0.52), stop = hash(j, 7) < 0.46; if (i === wall) return [1 - h * 0.55, 3];
-    const speed = 2.2 + hash(j, 3) * 2, k = i - t * speed, cell = Math.floor(k), on = hash(cell, j) > 0.42; if (!on) return;
-    const past = i > wall && stop ? h : 1;
-    return [0.85 * past, stop ? 0.9 : 2.2, k - cell - 0.5];
-  },
-  // Things from many sides settle into one place.
-  bring: (i, j, n, m, t, h) => {
-    const u = i / n, k = i - t * (1.6 + h * 2), cell = Math.floor(k), home = soft((u - 0.42) * 2.6), y = j / m;
-    const lane = Math.abs(Math.sin(y * 9.5 + u * 1.2)) > 0.72 - home * 0.9; if (!lane || hash(cell, j) < 0.55 * (1 - home)) return;
-    return [0.4 + home * 0.55, 0.8 + home * 2.2, (1 - home) * (k - cell - 0.5)];
-  },
   // Words on the left, an even and unreadable field on the right.
   scramble: (i, j, n, m, t, h) => {
     const edge = n * (0.52 - h * 0.34) + Math.sin(j * 0.9 + t * 0.8) * 1.6, x = i / n;
@@ -151,17 +111,14 @@ const FIELDS = {
     const w = swell(i / n, j / m, t) + h * 0.25; return hash(i, j) > 0.16 + w * 0.22 ? 0 : [0.3 + w * 0.5, 0.8 + w];
   },
   // Deep water behind the picture of the app.
-  deep: (i, j, n, m, t) => {
-    const u = i / n, v = j / m, w = swell(u, v, t), d = v ** 1.3 * 0.75 + w * 0.3; return hash(i, j) > 0.25 + d ? 0 : [0.2 + d * 0.9, v * 1.6 + w * 0.7];
-  },
 };
 function field(canvas) {
-  const kind = canvas.dataset.field, box = canvas.parentNode, cw = kind === "deep" ? 17 : 11, ch = kind === "deep" ? 9 : 8, at = FIELDS[kind];
+  const kind = canvas.dataset.field, box = canvas.parentNode, cw = 11, ch = 8, at = FIELDS[kind], tint = () => getComputedStyle(canvas).color;
   let h = 0, to = 0, back;
   const it = add(canvas, { t: hash(kind.length, 3) * 9 + 3, draw(t, dt) {
     h += (to - h) * (1 - Math.exp(-dt * 7));
     it.c.clearRect(0, 0, it.w, it.h);
-    marks(it, cw, ch, 2, (i, j, n, m) => at(i, j, n, m, t, h, cw, ch));
+    marks(it, cw, ch, 2, (i, j, n, m) => at(i, j, n, m, t, h, cw, ch), tint());
   } });
   if (still) return;
   box.addEventListener("pointerenter", (e) => { to = 1; clearTimeout(back); if (e.pointerType !== "mouse") back = setTimeout(() => (to = 0), 1800); });

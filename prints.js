@@ -23,7 +23,7 @@ function read(name) {
 }
 
 // What a print shows in the middle, and where that is on a wide and on a narrow page.
-const HOME = { sun: [576, 0.735, 0.27], peak: [492, 0.52, 0.5], ice: [512, 0.5, 0.5], wood: [476, 0.52, 0.5] };
+const HOME = { sun: [576, 0.735, 0.27], peak: [492, 0.52, 0.5], wood: [476, 0.52, 0.5] };
 export async function print(canvas) {
   const name = canvas.dataset.print, c = canvas.getContext("2d", { willReadFrequently: true }), long = 1.9;
   let tone = await read(name), ink = INK(), cols = 0, from = 0, data, out, seen = false;
@@ -69,10 +69,10 @@ export async function print(canvas) {
 }
 
 // One picture turns into another: first in ink on paper, then in its own colors.
-let busy = null;
-export const halt = () => busy?.();
-export function develop(view, next, { blank = false } = {}) {
-  busy?.();
+const busy = new WeakMap();
+export const halt = (view) => busy.get(view)?.();
+export function develop(view, next, { blank = false, ink = true } = {}) {
+  halt(view);
   const w = view.clientWidth, h = view.clientHeight, much = Math.min(2, ratio()), W = Math.round(w * much), H = Math.round(h * much), size = Math.max(2, Math.round((w < 700 ? 3 : 5) * much)), cols = Math.ceil(W / size), rows = Math.ceil(H / size);
   const make = (a, b) => Object.assign(document.createElement("canvas"), { width: a, height: b });
   const canvas = make(W, H), c = canvas.getContext("2d"), sheet = make(cols, rows), s = sheet.getContext("2d", { willReadFrequently: true }), full = make(W, H), f = full.getContext("2d");
@@ -97,17 +97,17 @@ export function develop(view, next, { blank = false } = {}) {
   const cells = (a, b) => { c.beginPath(); for (let k = a; k < b; k++) for (const [x, y] of steps[k]) for (let Y = y; Y < rows; Y += 8) for (let X = x; X < cols; X += 8) c.rect(X * size, Y * size, size, size); };
   return new Promise((done) => {
     let a = 0, b = 0;
-    const long = blank ? 1.7 : 1.25, it = {
+    const long = blank ? 1.7 : ink ? 1.25 : 0.9, it = {
       t: 0, last: 0, every: phone ? 33 : 24,
       draw(t) {
-        const p = t / long, A = Math.round(ease(p / 0.56) * 64), B = Math.round(ease((p - 0.4) / 0.6) * 64);
+        const p = t / long, A = ink ? Math.round(ease(p / 0.56) * 64) : 0, B = Math.round(ease(ink ? (p - 0.4) / 0.6 : p) * 64);
         if (A > a) { c.save(); cells(a, A); c.clip(); c.drawImage(sheet, 0, 0, cols * size, rows * size); c.restore(); a = A; }
         if (B > b) { c.save(); cells(b, B); c.clip(); c.drawImage(full, 0, 0); c.restore(); b = B; }
         if (p >= 1) end(true);
       },
     };
-    const end = (all) => { if (busy !== quit) return; clock.stop(it); busy = null; done(all); requestAnimationFrame(() => requestAnimationFrame(() => canvas.remove())); }, quit = () => { clock.stop(it); busy = null; canvas.remove(); done(false); };
-    busy = quit; clock.start(it);
+    const end = (all) => { if (busy.get(view) !== quit) return; clock.stop(it); busy.delete(view); done(all); requestAnimationFrame(() => requestAnimationFrame(() => canvas.remove())); }, quit = () => { clock.stop(it); busy.delete(view); canvas.remove(); done(false); };
+    busy.set(view, quit); clock.start(it);
   });
 }
 

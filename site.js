@@ -1,84 +1,152 @@
+import { browser, player, lightAt, SITES } from "./browser.js";
+
 const $ = (id) => document.getElementById(id), root = document.documentElement,
-  still = matchMedia("(prefers-reduced-motion: reduce)").matches,
+  still = matchMedia("(prefers-reduced-motion: reduce)").matches, wide = matchMedia("(min-width: 1000px)"),
   S = "cubic-bezier(.65,0,.35,1)";
 
 // Each part begins when somebody gets there.
 function once(node, margin, go) {
   new IntersectionObserver((seen, o) => { if (seen.some((s) => s.isIntersecting)) { o.disconnect(); go(); } }, { rootMargin: margin }).observe(node);
 }
-
-// The water and everything under it start at the first scroll, or at once on a screen tall enough to show them.
+// What is not in the first view starts at the first scroll, or at once on a screen tall enough to show it.
 const below = (go) => { let on = false; const start = () => { if (!on) { on = true; go(); } }; addEventListener("scroll", start, { once: true, passive: true }); once($("sea"), "80px", start); };
 
-// The new tab: every place has five pictures of the day, taken in floe.
-const view = $("view"), set = $("set"), time = $("time"), clock = $("clock"), stage = $("stage"), look = $("look"), load = $("load"),
-  DAY = [[345, "dawn", "#f6d9dd"], [750, "day", "#fff8df"], [1050, "golden", "#ffd796"], [1164, "dusk", "#f0a08c"], [1365, "night", "#dfe6f7"]],
-  layers = {};
-let awake = false, room = null, shown = null, settled;
+// The opening is over after a second.
+if (root.classList.contains("opening")) setTimeout(() => root.classList.remove("opening"), 1250);
 
 // The parts further down come in one at a time in quiet moments, or all at once when somebody goes there.
 const later = [...document.querySelectorAll(".later")], hurry = () => { for (const part of later.splice(0)) part.classList.remove("later"); };
 if (location.hash) hurry();
 for (const kind of ["scroll", "click", "keydown"]) addEventListener(kind, hurry, { once: true, capture: true, passive: true });
 
-// The prints. A picture is first seen when a good part of its frame is.
-const prints = () => import("./prints.js").then((m) => { m.default(still); return m; }),
-  met = new Promise((go) => new IntersectionObserver((seen, o) => { if (seen.some((s) => s.intersectionRatio > 0.15)) { o.disconnect(); go(); } }, { threshold: [0, 0.16] }).observe(stage));
+const prints = () => import("./prints.js").then((m) => { m.default(still); return m; });
 
-function picture(place, phase) {
-  const layer = (layers[place] ??= view.appendChild(document.createElement("div")));
-  let img = layer.querySelector(`[data-phase=${phase}]`);
-  if (!img) {
-    img = new Image();
-    img.dataset.phase = phase;
-    img.alt = "";
-    img.style.opacity = 0;
-    img.sizes = "(max-width: 1344px) 88vw, 1176px";
-    img.srcset = [800, 1600].map((w) => `img/${place}-${phase}-${w}.avif ${w}w`).join();
-    layer.append(img);
-  }
-  return img;
-}
-
-async function show() {
-  const at = +time.value, place = set.place.value;
-  let i = DAY.findLastIndex(([minute]) => minute <= at);
-  i = Math.min(Math.max(i, 0), DAY.length - 2);
-  // The light stays for a while and then changes, so no two suns stand in the sky for long.
-  const way = (at - DAY[i][0]) / (DAY[i + 1][0] - DAY[i][0]),
-    t = Math.min(1, Math.max(0, (way - 0.3) / 0.4)), mix = t * t * (3 - 2 * t),
-    near = DAY[i + (mix > 0.5)];
-  const hour = Math.floor(at / 60), words = `${hour % 12 || 12}:${String(at % 60).padStart(2, "0")} ${hour < 12 ? "AM" : "PM"}`;
-  clock.value = words;
-  time.setAttribute("aria-valuetext", words);
-  time.style.setProperty("--sun", near[2]);
-  view.setAttribute("aria-label", `A new tab in floe: ${set.querySelector(":checked").nextSibling.textContent} at ${words}`);
-  if (!awake) return;
-  slide();
-  const want = [mix < 1 && [DAY[i][1], 1], mix > 0 && [DAY[i + 1][1], mix < 1 ? mix : 1]].filter(Boolean)
-    .map(([phase, much]) => [picture(place, phase), much]);
-  await Promise.allSettled(want.map(([img]) => img.decode()));
-  if (at !== +time.value || place !== set.place.value) return;
-  const first = !shown, other = first || shown.place !== place;
-  shown = { place, minute: at, a: want[0][0], b: want.at(-1)[0], mix: want.length > 1 ? want[1][1] : 0 };
-  // A new place comes up as a print and then takes its colors. In the 3D scene, the screen does that.
-  if (other && !still) {
-    const { develop } = await prints(); if (first) await met;
-    if (at !== +time.value || place !== set.place.value) return;
-    if (first || !document.querySelector("#stage>canvas.on")) {
-      stage.classList.remove("wait");
-      const turned = develop(view, want.map(([img, much]) => [img, much]), { blank: first }); room?.set(shown);
-      settled = turned; if (!(await turned)) return;
+/* ---------- the story ---------- */
+// The window beside the text plays the scene of the part that is being read.
+const lead = browser($("lead").firstElementChild, player.first, { prints }), play = player(lead, "start"), beats = [...document.querySelectorAll(".beat")];
+function tell() {
+  const float = $("float"), story = $("story"), vault = $("privacy");
+  story.classList.add("told");
+  const reader = new IntersectionObserver((seen) => {
+    for (const { target, isIntersecting } of seen) if (isIntersecting && wide.matches) {
+      for (const beat of beats) beat.classList.toggle("here", beat === target);
+      play(target.dataset.scene);
+      float.classList.toggle("late", ["boxes", "quick"].includes(target.dataset.scene));
+      lead.ready(next(target));
     }
-  } else if (!still) (await prints()).halt();
-  for (const img of layers[place].children) img.style.opacity = 0;
-  want.forEach(([img, much], z) => { img.style.opacity = much; img.style.zIndex = z; });
-  for (const [name, layer] of Object.entries(layers)) layer.classList.toggle("on", name === place);
-  stage.classList.remove("wait");
-  room?.set(shown);
+  }, { rootMargin: "-56% 0px -44%" });
+  for (const beat of beats) reader.observe(beat);
+  // It makes room when the lock comes, and is back when somebody goes back.
+  new IntersectionObserver((seen) => { const s = seen.at(-1); story.classList.toggle("away", wide.matches && (s.isIntersecting || s.boundingClientRect.top < 0)); }, { rootMargin: "0px 0px -30%" }).observe(vault);
+  // On a narrow page every part has its own window, in the room that was kept for it.
+  const small = new Map(), start = () => {
+    if (wide.matches) return;
+    for (const beat of beats) {
+      const frame = beat.querySelector(".frame"); if (!frame || small.has(beat)) continue;
+      small.set(beat, true);
+      const box = frame.appendChild(document.createElement("div")); box.className = "window"; box.ariaHidden = "true";
+      once(frame, "500px", () => { const it = browser(box, player.start(beat.dataset.scene)); once(frame, "-24% 0px", () => player(it)(beat.dataset.scene)); });
+    }
+    play("start");
+  };
+  start(); wide.addEventListener("change", start);
 }
-const ready = () => { awake = true; for (const [, phase] of DAY) picture(set.place.value, phase); };
+const next = (beat) => player.pictures(beats[beats.indexOf(beat) + 1]?.dataset.scene);
+tell();
 
+/* ---------- the one to try ---------- */
+const set = $("set"), time = $("time"), clock = $("clock"), flip = $("flip"), pinit = $("pinit"), saveit = $("saveit");
+let demo = null, count = 0, gone = null, hide;
+const tab = (site, where = "tab", more) => ({ id: `${site}-${count++}`, site, where, past: [], next: [], ...more });
+const my = { place: "sakura", dark: matchMedia("(prefers-color-scheme: dark)").matches, tabs: [tab("trains", "pin"), tab("birds", "pin"), tab("maps", "saved", { asleep: true }), tab("ice"), tab("tide"), tab("new")] };
+my.active = my.tabs.at(-1).id;
+const now = new Date();
+time.value = Math.min(1365, Math.max(345, now.getHours() * 60 + now.getMinutes()));
+const active = () => my.tabs.find((t) => t.id === my.active);
+
+function show(calm) {
+  const at = +time.value, hour = Math.floor(at / 60), words = `${hour % 12 || 12}:${String(at % 60).padStart(2, "0")} ${hour < 12 ? "AM" : "PM"}`, { light, sun } = lightAt(at);
+  clock.value = words; time.setAttribute("aria-valuetext", words); time.style.setProperty("--sun", sun);
+  my.place = set.place.value; my.light = light; flip.setAttribute("aria-pressed", my.dark);
+  const it = active();
+  pinit.disabled = saveit.disabled = !it || it.site === "new" || it.site === "found";
+  pinit.textContent = it?.where === "pin" ? "Unpin tab" : "Pin tab";
+  saveit.textContent = it?.where === "saved" ? "Remove from Saved" : "Move to Saved";
+  if (!demo) return;
+  demo.set(my, { calm });
+  demo.fl.querySelector("[data-do=back]").disabled = !it?.past.length;
+  demo.fl.querySelector("[data-do=forward]").disabled = !it?.next.length;
+}
+const open = (id) => { my.active = id; const it = active(); if (it) it.asleep = false; };
+// Closing a kept tab only lets its page go. Any other one leaves the list.
+function close(id) {
+  const it = my.tabs.find((t) => t.id === id), i = my.tabs.indexOf(it);
+  if (it.where === "tab") my.tabs.splice(i, 1); else it.asleep = true;
+  if (my.active === id) { const near = [...my.tabs.slice(i), ...my.tabs.slice(0, i).reverse()].find((t) => !t.asleep); my.active = near?.id ?? null; }
+}
+function drop(id) {
+  const i = my.tabs.findIndex((t) => t.id === id), it = my.tabs[i];
+  gone = { it, i, was: my.active }; my.tabs.splice(i, 1);
+  if (my.active === id) my.active = my.tabs.find((t) => !t.asleep)?.id ?? null;
+  const toast = demo.fl.querySelector(".toast"); toast.firstElementChild.textContent = `Removed ${SITES[it.site].name}`; toast.classList.add("on");
+  clearTimeout(hide); hide = setTimeout(() => toast.classList.remove("on"), 6000);
+}
+function visit(site, q) {
+  let it = active();
+  if (!it) { it = tab("new"); my.tabs.push(it); my.active = it.id; }
+  if (it.site === site && it.q === q) return;
+  it.past.push([it.site, it.q]); it.next = []; [it.site, it.q] = [site, q]; it.name = site === "found" ? q : undefined;
+}
+function step(from, to) {
+  const it = active(), was = it?.[from].pop(); if (!was) return;
+  it[to].push([it.site, it.q]); [it.site, it.q] = was; it.name = it.site === "found" ? it.q : undefined;
+}
+const found = (text) => { const q = text.trim().toLowerCase(); return q ? Object.entries(SITES).filter(([id, s]) => !["new", "rota", "orders"].includes(id) && s.url && (s.name.toLowerCase().includes(q) || s.url.includes(q.replace(/^https?:\/\//, "")))).slice(0, 4) : []; };
+
+function begin() {
+  if (demo) return;
+  const box = $("demo").firstElementChild;
+  show(true);
+  demo = browser(box, my, { live: true, prints, sizes: "(max-width: 700px) 92vw, 1200px" });
+  const { fl, url, list } = demo, toast = fl.appendChild(document.createElement("div")), tips = document.createElement("div");
+  toast.className = "toast"; toast.setAttribute("role", "status"); toast.innerHTML = '<span></span><button type="button" data-do="undo">Undo</button>';
+  tips.className = "sugg";
+  const fold = () => tips.remove(), offer = () => {
+    const hits = document.activeElement === url && url.value !== (SITES[active()?.site]?.url ?? "") ? found(url.value) : [];
+    if (!hits.length) return fold();
+    tips.innerHTML = hits.map(([id, s]) => `<button type="button" data-visit="${id}">${s.name}<small>${s.url}</small></button>`).join("");
+    fl.append(tips);
+  };
+  fl.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    const row = b.closest(".it"), id = row?.dataset.id, does = b.dataset.do, calm = e.detail === 0;
+    if (b.dataset.visit) { visit(b.dataset.visit); fold(); url.blur(); }
+    else if (does === "back") step("past", "next"); else if (does === "forward") step("next", "past");
+    else if (does === "reload") { if (!still) demo.panes.lastElementChild?.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 260, easing: S }); }
+    else if (does === "undo") { if (gone) { my.tabs.splice(gone.i, 0, gone.it); my.active = gone.was; gone = null; } toast.classList.remove("on"); }
+    else if (does === "close") close(id); else if (does === "drop") drop(id);
+    else if (id === "new") { const it = tab("new"); my.tabs.push(it); open(it.id); }
+    else if (id) open(id); else return;
+    show(calm);
+    if (id === "new") { list.scrollTop = list.scrollHeight; if (matchMedia("(pointer: fine)").matches) url.focus({ preventScroll: true }); }
+    // Focus stays in the list when the row it was on is gone.
+    else if (calm && !b.isConnected) list.querySelector(".on .go, .new .go")?.focus({ preventScroll: true });
+  });
+  url.addEventListener("focus", () => url.select());
+  url.addEventListener("input", offer);
+  url.addEventListener("blur", () => setTimeout(() => { if (!fl.contains(document.activeElement) || !tips.contains(document.activeElement)) { fold(); show(true); } }, 160));
+  fl.addEventListener("keydown", (e) => {
+    const all = [...tips.querySelectorAll("button")], i = all.indexOf(document.activeElement);
+    if (e.target === url && e.key === "Enter") {
+      const text = url.value.trim(); if (!text) return;
+      const [hit] = found(text).filter(([, s]) => s.name.toLowerCase().startsWith(text.toLowerCase()) || s.url.startsWith(text.toLowerCase().replace(/^https?:\/\//, "")));
+      hit ? visit(hit[0]) : visit("found", text.slice(0, 60)); fold(); url.blur(); show(true);
+    } else if (e.key === "Escape" && (e.target === url || i >= 0)) { fold(); show(true); url.blur(); }
+    else if (/^Arrow(Up|Down)$/.test(e.key) && (e.target === url || i >= 0) && all.length) { e.preventDefault(); const j = i + (e.key === "ArrowDown" ? 1 : -1); j < 0 ? url.focus() : all[Math.min(j, all.length - 1)].focus(); }
+  });
+  show(true);
+  prints().then((m) => { m.day($("rail")); $("rail").parentNode.classList.add("on"); });
+}
 // The highlight slides to the chosen place.
 function slide() {
   const field = set.querySelector("fieldset"), label = set.querySelector(":checked").parentNode, f = field.getBoundingClientRect(), l = label.getBoundingClientRect();
@@ -86,58 +154,25 @@ function slide() {
   for (const [side, much] of [["--t", l.top - f.top], ["--l", l.left - f.left], ["--r", f.right - l.right], ["--b", f.bottom - l.bottom]]) field.style.setProperty(side, `${Math.max(0, much)}px`);
   set.classList.add("slides");
 }
-
-const now = new Date();
-time.value = Math.min(1365, Math.max(345, now.getHours() * 60 + now.getMinutes()));
-set.addEventListener("input", (e) => { if (e.target === time) ready(); show(); });
+// What is done with the keyboard is done at once.
+let keys = false;
+for (const kind of ["keydown", "pointerdown"]) set.addEventListener(kind, () => { keys = kind === "keydown"; set.classList.toggle("keys", keys); }, true);
+set.addEventListener("input", () => { slide(); show(keys); });
 set.addEventListener("submit", (e) => e.preventDefault());
-time.addEventListener("pointerenter", ready, { once: true });
-time.addEventListener("focus", ready, { once: true });
 addEventListener("resize", slide);
-once(view, "400px", () => { awake = true; stage.classList.add("wait"); show(); prints().then((m) => { m.day($("rail")); $("rail").parentNode.classList.add("on"); }); });
+const ahead = () => demo?.ready(["dawn", "day", "golden", "dusk", "night"].map((h) => `${my.place}-${h}`));
+for (const kind of ["pointerenter", "focus"]) time.addEventListener(kind, ahead, { once: true });
+flip.addEventListener("click", (e) => { my.dark = !my.dark; show(e.detail === 0); });
+pinit.addEventListener("click", (e) => { const it = active(); it.where = it.where === "pin" ? "tab" : "pin"; show(e.detail === 0); });
+saveit.addEventListener("click", (e) => { const it = active(); it.where = it.where === "saved" ? "tab" : "saved"; show(e.detail === 0); });
+show(true);
+once($("try"), "700px", () => { begin(); slide(); });
 
-// The desk on the ice. It comes as a separate file, and only when it can be drawn and somebody is near.
-let waiting = null;
-const step = (n) => { load.querySelectorAll("i").forEach((mark, i) => mark.classList.toggle("on", i < n)); if (waiting) waiting.level = n / 5; };
-function closer(yes) {
-  look.toggleAttribute("data-in", yes);
-  const [a, b] = look.querySelectorAll("b");
-  a.ariaHidden = String(yes); b.ariaHidden = String(!yes);
-}
-async function build() {
-  const { sprite } = await sprites();
-  // The card is always light, so what is in it is too.
-  waiting ??= sprite(load.querySelector("canvas"), "desk", { night: false, cell: 4.6 });
-  load.classList.add("on");
-  // On a machine that cannot keep up, the picture is enough.
-  const done = () => { load.classList.remove("on"); setTimeout(() => waiting.end(), 400); };
-  setTimeout(done, 12000);
-  try {
-    step(1);
-    const { default: make } = await import("./room.js");
-    step(3);
-    while (!shown) await new Promise((r) => setTimeout(r, 60));
-    room = await make(stage, shown, { moved: closer, landed: () => burst(stage, 50, 50), lost: () => { room = null; look.classList.remove("on"); } });
-    step(5);
-    setTimeout(done, 420);
-    room.set(shown);
-    look.addEventListener("click", () => (room.inside ? room.back() : room.dive()));
-    new IntersectionObserver(async (seen, o) => {
-      if (!seen.some((s) => s.intersectionRatio > 0.45)) return;
-      o.disconnect(); await met; await settled; room.back(); setTimeout(() => look.classList.add("on"), 900);
-    }, { threshold: [0, 0.5] }).observe(stage);
-  } catch { done(); }
-}
-// A phone with little memory, a slow line or data saver keeps the picture.
-const net = navigator.connection, small = matchMedia("(pointer: coarse)").matches && (navigator.deviceMemory <= 3 || navigator.hardwareConcurrency < 4);
-if (!still && !small && !net?.saveData && !/2g|3g/.test(net?.effectiveType) && window.WebGL2RenderingContext) once(stage, "260px", build);
-
+/* ---------- what moves with the page ---------- */
 // A few marks fly off where something lands.
 function burst(box, x, y) {
-  if (still) return;
   const at = box.appendChild(document.createElement("div"));
-  at.className = "burst";
-  at.style.left = x + "%"; at.style.top = y + "%";
+  at.className = "burst"; at.style.left = x + "%"; at.style.top = y + "%";
   let last;
   for (let i = 0; i < 9; i++) {
     const turn = `rotate(${i * 40 + 10}deg)`;
@@ -147,80 +182,37 @@ function burst(box, x, y) {
   }
   last.onfinish = () => at.remove();
 }
-
 // The bars and their numbers run in real time.
 once($("speed"), "500px", () => $("speed").classList.add("near"));
-const bars = $("bars"), again = $("again"), numbers = [...bars.querySelectorAll("dd")].map((dd) => ({ dd, span: dd.lastElementChild, text: dd.lastElementChild.textContent, ms: parseInt(dd.firstElementChild.style.getPropertyValue("--ms")) }));
-let run = 0;
-function play() {
-  const mine = ++run;
-  bars.classList.remove("play"); void bars.offsetWidth; bars.classList.add("play");
-  again.classList.add("playing");
-  const from = performance.now(), left = new Set(numbers);
+function race() {
+  const bars = $("bars"), left = new Set([...bars.querySelectorAll("dd")].map((dd) => ({ dd, span: dd.lastElementChild, text: dd.lastElementChild.textContent, ms: parseInt(dd.firstElementChild.style.getPropertyValue("--ms")) })));
+  bars.classList.add("play");
+  const from = performance.now();
   requestAnimationFrame(function tick(t) {
-    if (mine !== run) return;
     for (const n of left) {
       const ms = Math.max(0, Math.round(t - from)), done = ms >= n.ms;
       n.span.textContent = done ? n.text : n.text.replace(n.ms, ms);
       if (done) { left.delete(n); if (n.dd.previousElementSibling.className) burst(n.dd, (n.dd.firstElementChild.offsetWidth / n.dd.offsetWidth) * 100, 50); }
     }
-    if (left.size) requestAnimationFrame(tick); else again.classList.remove("playing");
+    if (left.size) requestAnimationFrame(tick);
   });
-}
-
-// The pointer tilts the window a little, and lifts the two pages.
-const follow = (box, node, frame) => {
-  let x = 0, y = 0, tx = 0, ty = 0, going = 0;
-  const go = () => {
-    x += (tx - x) * 0.09; y += (ty - y) * 0.09;
-    node.style.setProperty("--x", x.toFixed(3)); node.style.setProperty("--y", y.toFixed(3));
-    going = Math.abs(tx - x) + Math.abs(ty - y) > 0.004 ? requestAnimationFrame(go) : 0;
-  };
-  box.addEventListener("pointermove", (e) => {
-    if (e.pointerType !== "mouse") return;
-    frame?.classList.add("tilts");
-    const r = box.getBoundingClientRect();
-    tx = ((e.clientX - r.left) / r.width) * 2 - 1; ty = ((e.clientY - r.top) / r.height) * 2 - 1;
-    going ||= requestAnimationFrame(go);
-  });
-  box.addEventListener("pointerleave", () => { tx = ty = 0; going ||= requestAnimationFrame(go); });
-};
-
-function pages() {
-  const desk = document.querySelector(".desk"), shot = desk.firstElementChild, art = shot.firstElementChild;
-  for (const side of "ab") {
-    const slot = shot.appendChild(document.createElement("div")), sheet = desk.appendChild(document.createElement("div"));
-    slot.className = `slot ${side}`; sheet.className = `sheet ${side}`;
-    slot.setAttribute("aria-hidden", "true"); sheet.setAttribute("aria-hidden", "true");
-    const copy = sheet.appendChild(art.cloneNode(true)); copy.lastElementChild.alt = "";
-  }
-  desk.classList.add("apart");
-  let landed = false, down;
-  once(desk, "-28% 0px", async () => {
-    await Promise.allSettled([...desk.querySelectorAll("img")].map((i) => i.decode()));
-    desk.classList.add("land"); void desk.offsetWidth; desk.classList.remove("apart");
-    setTimeout(() => { burst(desk, 59.7, 50); }, 1050);
-    setTimeout(() => { desk.classList.remove("land"); landed = true; }, 1300);
-  });
-  desk.addEventListener("pointermove", (e) => { if (landed && e.pointerType === "mouse") desk.classList.add("lift"); });
-  desk.addEventListener("pointerleave", () => desk.classList.remove("lift"));
-  desk.addEventListener("click", () => { if (!landed) return; clearTimeout(down); desk.classList.add("lift"); down = setTimeout(() => { if (!desk.matches(":hover") || matchMedia("(hover: none)").matches) desk.classList.remove("lift"); }, 900); });
-  follow(desk, desk);
 }
 
 // What is drawn with characters comes once the water is there. Until then the graphics card is busy, and everything would wait for it.
 let drawn, afloat;
-const sprites = () => (drawn ??= import("./sprites.js").then((m) => { afloat = m.default(still, below); return m; }));
-const calm = window.requestIdleCallback ?? ((go) => setTimeout(go, 60)), start = async () => {
-  await Promise.allSettled(document.querySelector(".water").getAnimations().map((a) => a.finished));
-  await new Promise((go) => calm(go)); await sprites(); await afloat;
-  if (!still) document.querySelector(".perch").animate([{ transform: "translateY(72%)" }, { transform: "none" }], { duration: 1700, easing: S });
-  const { print } = await prints(), [sun, ...rest] = document.querySelectorAll(".print");
-  print(sun);
-  below(() => { for (const canvas of rest) once(canvas, "500px", () => print(canvas)); });
-  // Now there is time for what is further down.
-  const next = () => { later.shift()?.classList.remove("later"); if (later.length) calm(next); }; calm(next);
-};
+const sprites = () => (drawn ??= import("./sprites.js").then((m) => { afloat = m.default(still, below); return m; })),
+  calm = window.requestIdleCallback ?? ((go) => setTimeout(go, 60)), start = async () => {
+    await Promise.allSettled(document.querySelector(".water").getAnimations().map((a) => a.finished));
+    await new Promise((go) => calm(go)); await sprites(); await afloat;
+    if (!still) document.querySelector(".perch").animate([{ transform: "translateY(-28%)", opacity: 0 }, { transform: "translateY(-100%)", opacity: 1 }], { duration: 1400, easing: S });
+    const { print } = await prints(), [sun, ...rest] = document.querySelectorAll(".print");
+    print(sun);
+    below(() => { for (const canvas of rest) once(canvas, "500px", () => print(canvas)); });
+    // Now there is time for round corners, and for what is further down.
+    root.classList.add("calm");
+    if (wide.matches) lead.ready(next(beats[0]));
+    const on = () => { later.shift()?.classList.remove("later"); if (later.length) calm(on); }; calm(on);
+  };
 if (document.readyState === "complete") start(); else addEventListener("load", start, { once: true });
 async function flow(part) {
   const { ribbon } = await sprites(), canvas = document.createElement("canvas");
@@ -228,31 +220,31 @@ async function flow(part) {
 }
 
 if (!still) {
-  again.hidden = false;
-  again.addEventListener("click", play);
-  once(bars, "-20% 0px", play);
-  once(document.querySelector(".desk"), "560px", pages);
-  follow(document.querySelector(".hero"), document.querySelector(".tilt"), document.querySelector(".floe"));
-
-  // What is below the first view floats up when it is reached, one after another.
-  const soft = document.querySelectorAll("section:not(.hero) :is(.intro>*,.first>*,.cells>div:not(.show,.first,.still)>*,.still>*,.day,.note,.again),footer>div,footer>p"),
-    lines = document.querySelectorAll("section:not(.hero),footer"), strips = document.querySelectorAll(".strip");
-  const up = new IntersectionObserver((seen) => {
-    let i = 0;
-    for (const { target: node, isIntersecting: here, boundingClientRect: r } of seen) {
-      const hides = node.matches(".strip") ? "wait" : node.matches("section,footer") ? "rule" : "rise";
-      if (!here) { if (r.top > 0 && !node.seen) node.classList.add(hides); continue; }
-      up.unobserve(node); node.seen = true;
-      if (!node.classList.contains(hides)) continue;
-      if (hides === "rule") { node.classList.add("ruled"); flow(node); }
-      if (hides === "rise") {
-        node.classList.add("risen"); node.style.transitionDelay = `${Math.min(i++, 9) * 55}ms`;
-        node.addEventListener("transitionend", () => { node.classList.remove("risen"); node.style.transitionDelay = ""; }, { once: true });
+  once($("bars"), "-20% 0px", race);
+  // The stage is a card until the lock is close enough to read.
+  const vault = $("privacy");
+  new IntersectionObserver((seen, o) => {
+    const { isIntersecting: here, boundingClientRect: r } = seen.at(-1);
+    if (here || r.top < 0) { vault.classList.remove("shut"); o.disconnect(); } else vault.classList.add("shut");
+  }, { rootMargin: "0px 0px -26%" }).observe(vault);
+  // What is below the first view comes up when it is reached, one after another.
+  const soft = document.querySelectorAll(".vault .top>div>*,.vault .cells>*,.vault .note,.intro>*,.day,.last>*"), lines = document.querySelectorAll("#try,.end,footer"),
+    up = new IntersectionObserver((seen) => {
+      let i = 0;
+      for (const { target: node, isIntersecting: here, boundingClientRect: r } of seen) {
+        const hides = node.matches("section,footer") ? "rule" : "rise";
+        if (!here) { if (r.top > 0 && !node.seen) node.classList.add(hides); continue; }
+        up.unobserve(node); node.seen = true;
+        if (!node.classList.contains(hides)) continue;
+        if (hides === "rule") { node.classList.add("ruled"); flow(node); }
+        else {
+          node.classList.add("risen"); node.style.transitionDelay = `${Math.min(i++, 6) * 50}ms`;
+          node.addEventListener("transitionend", () => { node.classList.remove("risen"); node.style.transitionDelay = ""; }, { once: true });
+        }
+        node.classList.remove(hides);
       }
-      node.classList.remove(hides);
-    }
-  }, { rootMargin: "0px 0px -7% 0px" });
-  below(() => { for (const node of [...soft, ...lines, ...strips]) up.observe(node); });
+    }, { rootMargin: "0px 0px -7% 0px" });
+  below(() => { for (const node of [...soft, ...lines]) up.observe(node); });
 }
 
 below(() => import("./marks.js").then((m) => m.default(still)));

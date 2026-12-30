@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>floe, a calm browser for Mac and Windows</title>
 <meta name="description" content="floe is a light, open source browser for Mac and Windows. It opens fast, stays out of the way and encrypts your browsing data on your device.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'self' 'sha256-d3b1vCurt4ZFXNWfjE4ochwYFEUkteGPlXHFpg+OdNY='; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#FEF8EC" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#040F22" media="(prefers-color-scheme: dark)">
@@ -13,12 +13,15 @@
 <meta property="og:description" content="Light, open source and quick to open.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://bootsphotography1-beep.github.io/floe-site/">
-<meta property="og:image" content="https://bootsphotography1-beep.github.io/floe-site/img/window-light-1280.webp">
+<meta property="og:image" content="https://bootsphotography1-beep.github.io/floe-site/img/card.webp">
 <link rel="canonical" href="https://bootsphotography1-beep.github.io/floe-site/">
 <link rel="icon" href="img/floe-32.png" sizes="32x32">
 <link rel="icon" href="img/floe-256.png" sizes="256x256">
 <link rel="apple-touch-icon" href="img/floe-256.png">
+<link rel="modulepreload" href="browser.js">
+<link rel="modulepreload" href="icons.js">
 <link rel="preload" href="fonts/junicode.woff2" as="font" type="font/woff2" crossorigin>
+<script>try{if(!localStorage.floe&&!location.hash)document.documentElement.classList.add("opening");localStorage.floe=1}catch{}</script>
 <style>
 @font-face{font-family:Junicode;font-weight:340 460;font-display:swap;src:url(fonts/junicode.woff2) format("woff2")}
 @font-face{font-family:Waiting;src:local("Georgia");size-adjust:88%;ascent-override:104%;descent-override:33%;line-gap-override:0%}
@@ -29,263 +32,424 @@
   --ink:light-dark(#0D2B52,#E8EDF5);--muted:light-dark(#435A77,#ADB6C5);--second:light-dark(#6A82A6,#7E93B8);--control:light-dark(#708299,#6B7586);
   --accent:light-dark(#072E9B,#90B7FF);--wave:light-dark(#1850B8,#6F9BF5);--line:light-dark(#0D2B521C,#E8EDF521);
   --hover:light-dark(#0D2B520E,#E8EDF513);--edge:light-dark(#0D2B5226,#FFFFFF2E);--fall:light-dark(#10223947,#000000A6);
+  --box-indigo:light-dark(#2B4EA7,#B2CAFF);--box-sky:light-dark(#005D7F,#93D5F7);--box-teal:light-dark(#03635F,#9AD8D4);--box-moss:light-dark(#2C6427,#ACD9A7);
+  --box-amber:light-dark(#764B00,#EBC392);--box-rust:light-dark(#922F0A,#FEB7A1);--box-rose:light-dark(#952345,#FFB2BF);--box-plum:light-dark(#723983,#E5B7F4);
   --s:cubic-bezier(.65,0,.35,1);
   --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Segoe UI Symbol",sans-serif;--serif:Junicode,Waiting,Georgia,serif;
-  --side:clamp(20px,5vw,72px);--out:clamp(11px,1.8vw,26px);--gap:clamp(76px,9.4vw,132px)
+  --page:1480px;--side:clamp(20px,4vw,56px);--out:clamp(11px,1.5vw,22px);--gap:clamp(56px,5.2vw,80px)
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
-body{margin:0;position:relative;background:var(--canvas);background-image:url(img/paper-light.png);color:var(--ink);font:17px/1.6 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
+body{margin:0;position:relative;background:var(--canvas);background-image:url(img/paper-light.png);color:var(--ink);font:16px/1.55 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
 @media(prefers-color-scheme:dark){body{background-image:url(img/paper-dark.png)}}
 /* One grain of the paper is one pixel of the screen. Anything else has to be scaled for every repaint. */
 @media(min-resolution:1.5dppx){body{background-size:128px}}
 @media(min-resolution:2.5dppx){body{background-size:calc(256px/3)}}
 h1,h2,h3,p,dl,dd,figure,fieldset{margin:0;padding:0;border:0}
-h1,h2{font-family:var(--serif);font-weight:400;letter-spacing:-.02em;text-wrap:balance}
-h1{font-size:clamp(46px,7vw,96px);line-height:1}
-h2{font-size:clamp(36px,4.6vw,60px);line-height:1.06}
+h1,h2{font-family:var(--serif);font-weight:400;letter-spacing:-.018em;text-wrap:balance}
+h1{font-size:clamp(44px,4.5vw,68px);line-height:1}
+h2{font-size:clamp(32px,2.9vw,42px);line-height:1.08}
 h1 span,h2 span{color:var(--second)}
 h1 b,h2 b,h1 span,h2 span{display:inline-block;font-weight:inherit}
-h3{font-size:17px;line-height:1.4;font-weight:600}
+h3{font-size:16px;line-height:1.4;font-weight:600}
 p{text-wrap:pretty}
+button{font:inherit;color:inherit}
 /* The line under a link is always there. It comes closer and gets stronger. */
 a{color:var(--accent);text-decoration:underline 1px color-mix(in srgb,currentColor 40%,transparent);text-underline-offset:.32em;transition:text-decoration-color 240ms var(--s),text-underline-offset 240ms var(--s),opacity 140ms var(--s)}
 a:active{opacity:.6}
-:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:6px}
-@media(hover:hover){a:hover{text-decoration-color:currentColor;text-underline-offset:.18em}}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
+@media(hover:hover) and (pointer:fine){a:hover{text-decoration-color:currentColor;text-underline-offset:.18em}}
 img{display:block;width:100%;height:auto}
 canvas{display:block}
-.wrap{max-width:1344px;margin-inline:auto;padding-inline:var(--side)}
+.wrap{max-width:var(--page);margin-inline:auto;padding-inline:var(--side)}
 .soft{color:var(--muted)}
 .skip{position:absolute;left:var(--side);top:12px;padding:8px 14px;background:var(--raised);border-radius:10px;z-index:9;transform:translateY(-72px);transition:transform 220ms var(--s)}
 .skip:focus{transform:none}
 main{overflow-x:clip}
 
 /* The grid: two rails down the page, a line over every part, and a mark where they cross. */
-body::before{content:"";position:absolute;z-index:-1;pointer-events:none;top:0;bottom:0;left:calc(max(0px,(100% - 1344px)/2) + var(--side) - var(--out));right:calc(max(0px,(100% - 1344px)/2) + var(--side) - var(--out));border:solid var(--line);border-width:0 1px}
+body::before{content:"";position:absolute;z-index:-1;pointer-events:none;top:0;bottom:0;left:calc(max(0px,(100% - var(--page))/2) + var(--side) - var(--out));right:calc(max(0px,(100% - var(--page))/2) + var(--side) - var(--out));border:solid var(--line);border-width:0 1px}
 section,footer{position:relative;padding-block:var(--gap)}
 /* What nobody can see yet is not worked out yet. site.js brings it in one part at a time. */
-.later{content-visibility:auto;contain-intrinsic-size:auto 1300px}
+.later{content-visibility:auto;contain-intrinsic-size:auto 700px}
+@media(min-width:1000px){.beat.later{content-visibility:visible}}
 /* An indigo print. The line between two parts is its horizon. */
 .print{position:absolute;z-index:-1;left:50%;width:100vw;height:252px;margin-left:-50vw;top:calc(var(--cell,3px)*-54);pointer-events:none;image-rendering:pixelated}
 .print:not([data-on]){visibility:hidden}
-#features,#day,#speed{padding-bottom:calc(var(--gap) + 46px)}
 section::before,footer::before{content:"";position:absolute;z-index:-1;top:0;left:50%;width:100vw;margin-left:-50vw;height:1px;background:var(--line)}
 section::after,footer::after,.cells>*::after{content:"";position:absolute;pointer-events:none;height:13px;top:-6px;left:calc(var(--side) - var(--out) - 6px);right:calc(var(--side) - var(--out) - 6px);background:url(img/plus.svg) 0 0 no-repeat,url(img/plus.svg) 100% 0 no-repeat}
-.cells{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));margin-inline:calc(0px - var(--out));border-top:1px solid var(--line)}
-.cells>*{position:relative;grid-column:span 4;padding:var(--out);padding-bottom:calc(var(--out) + 8px);border:solid var(--line);border-width:0 1px 1px 0;margin-right:-1px}
+.cells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-inline:calc(0px - var(--out));border-top:1px solid var(--line)}
+.cells>*{position:relative;padding:var(--out);padding-bottom:calc(var(--out) + 4px);border:solid var(--line);border-width:0 1px 1px 0;margin-right:-1px}
 .cells>*::after{top:-7px;left:-7px;right:-6px}
-.cells>.four{grid-column:span 3}.cells>.half{grid-column:span 6}.cells>.wide{grid-column:span 8}
-.cells p{margin-top:6px;color:var(--muted);max-width:32em}
-.field{width:calc(100% + var(--out)*2);height:104px;margin:calc(0px - var(--out)) calc(0px - var(--out)) 20px}
-h2+.cells,.intro+.cells{margin-top:clamp(36px,4.4vw,60px)}
+.cells p{margin-top:4px;color:var(--muted);max-width:32em}
+.field{color:var(--wave);width:calc(100% + var(--out)*2);height:80px;margin:calc(0px - var(--out)) calc(0px - var(--out)) 14px}
 
-header{display:flex;align-items:center;justify-content:space-between;padding-top:16px;padding-bottom:16px}
+header{display:flex;align-items:center;justify-content:space-between;padding-top:14px;padding-bottom:14px}
 .brand{display:flex;align-items:center;gap:14px;color:var(--ink);text-decoration:none;min-height:44px}
 .brand .mark{width:62px;height:18px;color:var(--accent)}
 .brand .word{width:62px;height:25px}
 nav{display:flex;gap:4px;margin-right:-12px}
 nav a{position:relative;color:var(--ink);text-decoration:none;font-size:15px;padding:10px 12px;transition:transform 140ms var(--s)}
 nav a::after{content:"";position:absolute;left:12px;right:12px;bottom:7px;height:2px;background:var(--wave);transform:scaleX(0);transform-origin:100% 50%;transition:transform 260ms var(--s)}
-nav a:active{transform:scale(.96);opacity:1}
+nav a:active{transform:scale(.97);opacity:1}
 nav a:focus-visible::after{transform:none;transform-origin:0 50%}
-@media(hover:hover){nav a:hover::after{transform:none;transform-origin:0 50%}}
+@media(hover:hover) and (pointer:fine){nav a:hover::after{transform:none;transform-origin:0 50%}}
 
-.hero{padding-top:clamp(40px,5.6vw,80px);padding-bottom:clamp(190px,25vw,372px)}
-.lead{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:32px clamp(32px,6vw,96px);align-items:end}
-.lead p{font-size:19px;line-height:1.55;max-width:34em}
-.get{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 10px}
-.soon{min-width:176px;cursor:not-allowed;-webkit-tap-highlight-color:transparent;transition:transform 160ms var(--s)}
-.soon button{pointer-events:none;width:100%;font:inherit;font-size:16px;line-height:1.3;text-align:left;color:var(--ink);background:var(--raised);border:1px solid light-dark(#E4E5E6,#2D3A4F);border-radius:16px;padding:11px 18px 12px}
+/* The story: the text goes by on the left, and one window floats on the right. */
+.story{--g:clamp(36px,4.6vw,72px);position:relative;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);column-gap:var(--g);padding-bottom:128px}
+.beat{padding-block:clamp(38px,3.2vw,48px)}
+.beat::before{left:calc(0px - var(--out));width:calc(100% + var(--out));margin:0;transform-origin:0 50%}
+.beat::after{display:none}
+.beat p{margin-top:12px;max-width:33em}
+.beat h2+p{color:var(--muted)}
+.beat h2{transition:color 420ms var(--s)}
+.hero::before{display:none}
+.hero{min-height:min(600px,calc(100svh - 72px));padding-block:0 24px;display:flex;flex-direction:column;justify-content:center}
+.hero p{font-size:18px;margin-top:22px;max-width:31em}
+.get{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 8px}
+.soon{min-width:172px;cursor:not-allowed;-webkit-tap-highlight-color:transparent;transition:transform 160ms var(--s)}
+.soon button{pointer-events:none;width:100%;font-size:15px;line-height:1.3;text-align:left;color:var(--ink);background:var(--raised);border:1px solid light-dark(#E4E5E6,#2D3A4F);border-radius:14px;padding:9px 16px 10px}
 .soon small{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
-.soon i,.load i{width:9px;height:2px;margin-right:-5px;background:var(--wave);opacity:.4}
+.soon i{width:9px;height:2px;margin-right:-5px;background:var(--wave);opacity:.4}
 .soon:active{transform:scale(.975)}
-/* The window is the floe, and the stroke under it is the water of the mark. */
-.source{display:inline-block;padding:6px 0}
-.floe{margin-top:clamp(76px,8.6vw,128px);position:relative}
-.floe .print{top:calc(var(--cell,3px)*-47)}
-.floe.tilts{perspective:1800px}
-.tilts .tilt{transform:rotateX(calc(var(--y,0)*-1.3deg)) rotateY(calc(var(--x,0)*1.7deg)) translateY(calc(var(--y,0)*4px));transform-origin:50% 100%}
-.window{border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px var(--edge),0 2px 4px var(--fall),0 40px 72px -36px var(--fall);transform-origin:50% 100%;background:light-dark(#8fc0e6,#22305c)}
-/* Things drawn with characters. A piece of ice lies on the edge of the window. */
+.source{display:inline-block;padding:6px 0;align-self:flex-start}
+.pin{position:sticky;grid-column:2;grid-row:1;align-self:start;--w:min(100%,(100svh - 238px)*1.568);top:max(0px,(100svh - 800px)/2)}
+.tell{grid-column:1;grid-row:1}
+.float{position:relative;width:var(--w);margin-left:auto;padding-top:clamp(84px,11.5svh,112px)}
+.float .print{left:calc(18.75% - var(--g)/2);top:calc(clamp(84px,11.5svh,112px) + var(--cell,3px)*-47);transition:opacity 700ms var(--s)}
+.float .print{-webkit-mask:linear-gradient(90deg,#0000 41%,#000 56%);mask:linear-gradient(90deg,#0000 41%,#000 56%)}
+.float.late .print{opacity:0}
+/* The window eases away when the lock takes the stage. */
+.go{transition:transform 620ms var(--s),opacity 620ms var(--s)}
+.away .go{transform:translate(9%,-5%) scale(.94);opacity:0}
+.sprite.perch{position:absolute;left:5%;top:calc(clamp(84px,11.5svh,112px) + 8px);width:37%;height:auto;aspect-ratio:350/205;pointer-events:none;transform:translateY(-100%)}
+.raft{position:relative}
+.water{position:relative;overflow:hidden;left:-7%;width:114%;height:clamp(40px,4.2vw,62px);margin-top:10px;color:var(--wave)}
+.water svg{display:block;width:100%;height:100%}
+#sea{position:absolute;left:-7%;top:calc(100% - clamp(40px,4.2vw,62px));width:114%;height:150px;pointer-events:none}
 .sprite{display:block;width:100%;touch-action:manipulation}
 .sprite:not([data-on]){visibility:hidden}
-.perch{position:absolute;left:30.5%;bottom:calc(100% - 9px);width:29%;height:auto;aspect-ratio:350/205;pointer-events:none}
-.window{position:relative}
 .ribbon{position:absolute;z-index:-1;top:-36px;left:50%;width:100vw;height:72px;margin-left:-50vw;pointer-events:none}
-.water{position:relative;overflow:hidden;left:50%;width:max(100vw,760px);height:clamp(58px,7.6vw,122px);margin:clamp(14px,1.8vw,30px) 0 0 calc(max(100vw,760px)/-2);color:var(--wave)}
-.water svg{display:block;width:100%;height:100%}
-#sea{position:absolute;left:50%;bottom:0;width:100vw;margin-left:-50vw;height:calc(clamp(190px,25vw,372px) + clamp(58px,7.6vw,122px));pointer-events:none}
 
-.first{display:flex;flex-direction:column;justify-content:center}
-.first .sprite{height:clamp(190px,19vw,270px);margin-bottom:22px}
-.first h2+p{margin-top:18px;color:var(--ink)}
-.show{display:grid;align-items:center;padding-block:clamp(28px,4.4vw,64px)!important}
-.show .field{position:absolute;inset:0;width:100%;height:100%;margin:0}
-.desk{position:relative;container-type:inline-size}
-.shot{border-radius:14px;overflow:hidden;position:relative;box-shadow:0 0 0 1px var(--edge),0 28px 56px -32px var(--fall);background:var(--sunken)}
-.sheet,.slot{position:absolute;top:1.4cqw;height:54.4cqw;width:39.65cqw;border-radius:1.25cqw;overflow:hidden}
-.sheet.a,.slot.a{left:19.9cqw}.sheet.b,.slot.b{left:59.9cqw}
-.slot{background:var(--sunken);box-shadow:inset 0 0 0 1px var(--edge)}
-.sheet{box-shadow:0 0 0 0 var(--fall);transition:transform 420ms var(--s),opacity 420ms var(--s),box-shadow 420ms var(--s)}
-.sheet img{position:absolute;max-width:none;width:100cqw;top:-1.4cqw;left:-19.9cqw}
-.sheet.b img{left:-59.9cqw}
-.sheet.b{transition-delay:50ms}
-.desk.apart .sheet{opacity:0}
-.desk.apart .sheet.a{transform:translate(-17%,9%) rotate(-9deg)}
-.desk.apart .sheet.b{transform:translate(15%,-8%) rotate(8deg)}
-.desk.land .sheet{transition-duration:1050ms,420ms,1050ms}.desk.land .sheet.b{transition-delay:150ms}
-.desk.lift .sheet{box-shadow:0 1.6cqw 3.4cqw -1.4cqw var(--fall)}
-.desk.lift .sheet.a{transform:translate(calc(-2.4% + var(--x,0)*-7px),calc(-1.6% + var(--y,0)*-6px)) rotate(-2.4deg)}
-.desk.lift .sheet.b{transform:translate(calc(1.8% + var(--x,0)*-12px),calc(-2.6% + var(--y,0)*-10px)) rotate(2.1deg)}
-.intro{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:18px clamp(32px,6vw,96px);align-items:end}
+/* Every mark of a bar is 10 ms. */
+.bars{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 16px;align-items:center;margin-top:18px;font-size:15px}
+.bars dt{color:var(--muted)}
+.bars .now{color:var(--ink);font-weight:600}
+.bars dd{position:relative;display:flex;align-items:center;gap:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bars i{display:block;height:14px;background:color-mix(in srgb,var(--control) 62%,var(--canvas));width:calc((100% - 98px)*var(--ms)/481)}
+.near .bars i{-webkit-mask:url(img/mark.svg) 0 0/calc(1000%/var(--ms)) 7px;mask:url(img/mark.svg) 0 0/calc(1000%/var(--ms)) 7px}
+.bars .now+dd i{background:var(--accent)}
+.beat .fine{font-size:14px;line-height:1.5;color:var(--muted);margin-top:14px}
+details{margin-top:4px;font-size:15px}
+summary{display:flex;align-items:center;gap:8px;min-height:44px;width:max-content;max-width:100%;cursor:pointer;color:var(--accent);list-style:none;transition:transform 140ms var(--s)}
+summary::-webkit-details-marker{display:none}
+summary:active{transform:scale(.98)}
+summary::before{content:"";width:12px;height:2px;background:var(--wave);transition:transform 260ms var(--s)}
+[open]>summary::before{transform:rotate(90deg)}
+.facts{display:grid;grid-template-columns:minmax(0,1fr) auto;border-top:1px solid var(--line)}
+.facts>*{padding:8px 0;border-bottom:1px solid var(--line)}
+.facts dt{padding-right:20px;color:var(--muted)}
+.facts dd{text-align:right;font-variant-numeric:tabular-nums}
+.facts span{display:block;font-size:14px;color:var(--muted)}
 
-.intro .sprite{height:clamp(200px,20vw,270px);margin-block:-24px -8px}
+/* The lock takes the stage. It is night in here, whatever the hour is outside. */
+.vault{color-scheme:dark;--canvas:#0A1D47;--line:#E8EDF52B;--muted:#BBC6DA;--second:#93AAD6;--accent:#A9C6FF;--wave:#7FA8F8;color:var(--ink);background:var(--canvas);padding-block:clamp(48px,4.6vw,68px) clamp(40px,3.6vw,52px);z-index:1}
+.vault::before{display:none}
+.vault .print{z-index:-1}
+.vault h2{font-size:clamp(40px,5vw,76px);line-height:1}
+.vault .top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:24px}
+.vault .sprite{height:clamp(230px,24vw,330px)}
+.vault .cells{margin-top:clamp(20px,2.4vw,34px)}
+.note{margin-top:22px;font-size:15px;max-width:60em}
 
-/* One frame, 12 px of room, and corners that share a center. */
-.day{margin-top:clamp(36px,4vw,56px);background:var(--raised);border:1px solid var(--line);border-radius:30px;padding:11px}
-.stage{position:relative;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:#a9bfdc;isolation:isolate}
-.view{position:absolute;inset:0}
-.view div{position:absolute;inset:0;opacity:0}
-.view div.on{opacity:1}
-.view img{position:absolute;inset:0;height:100%;object-fit:cover}
-.stage canvas{position:absolute;inset:0;width:100%;height:100%;z-index:2;opacity:0;touch-action:pan-y;transition:opacity 260ms var(--s);cursor:zoom-in}
-.stage canvas.on{opacity:1}
-.stage canvas:not(.on){pointer-events:none}
-.stage .turning{z-index:3;opacity:1;transition:none}
-.load,.look{position:absolute;z-index:3;left:6px;bottom:6px;height:44px;border-radius:12px;display:flex;align-items:center;gap:10px;padding:0 16px 0 14px;font:inherit;font-size:15px;color:#0D2B52;background:#FFFCF8F2;border:0;box-shadow:0 1px 3px #0d2b5229;opacity:0;transform:translateY(8px);visibility:hidden;transition:opacity 260ms var(--s),transform 260ms var(--s),visibility 0s 260ms}
-.load.on,.look.on{opacity:1;transform:none;visibility:visible;transition-delay:0s}
-.load i{height:12px;width:4px;margin:0 -6px 0 0;background:#1850B8;opacity:.22;transform:scaleY(.6);transition:opacity 260ms var(--s),transform 260ms var(--s)}
-.load i.on{opacity:1;transform:none}
-.load{height:auto;padding:8px 20px 8px 10px;border-radius:16px;}
-.stage .load canvas{position:static;z-index:auto;opacity:1;width:104px;height:80px}
-.load span{white-space:nowrap}
-.load p{display:flex;gap:10px;height:12px;margin:0 0 6px 4px}
-.load>div{display:flex;align-items:center;gap:10px;width:max-content}
-.look{cursor:pointer}
-.look:active{transform:scale(.97);transition-duration:140ms}
-.look svg{width:18px;height:18px;overflow:visible}
-.look path{transition:transform 320ms var(--s)}
-.look[data-in] .tl,.look[data-in] .br{transform:rotate(180deg)}
-.look path{transform-box:fill-box;transform-origin:50% 50%}
-.look span{display:grid;text-align:left}
-.look b{grid-area:1/1;font-weight:400;transition:opacity 220ms var(--s),transform 320ms var(--s)}
-.look:not([data-in]) b+b{opacity:0;transform:translateY(8px)}
-.look[data-in] b:first-child{opacity:0;transform:translateY(-8px)}
-@media(hover:hover){.look:not([data-in]):hover .tl{transform:translate(-2px,-2px)}.look:not([data-in]):hover .br{transform:translate(2px,2px)}}
-.set{display:grid;grid-template-columns:auto minmax(0,1fr) 5em;gap:12px clamp(20px,3vw,48px);align-items:center;padding:14px 13px 5px}
-.set fieldset{position:relative;display:flex;gap:2px;margin-left:-6px;min-width:0}
+/* The one to try. */
+#try{padding-block:60px 158px}
+.intro .sprite{width:190px;height:128px;margin-block:-14px}
+.intro{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:16px clamp(24px,4vw,64px);align-items:end}
+.intro p{margin-top:10px;color:var(--muted);max-width:44em}
+.acts{display:flex;gap:8px}
+.push{min-height:44px;padding:0 16px;font-size:15px;border:1px solid var(--line);border-radius:12px;background:var(--raised);cursor:pointer;white-space:nowrap;transition:transform 140ms var(--s),background-color 180ms var(--s)}
+.push:active{transform:scale(.97)}
+.push:disabled{color:var(--muted);cursor:default}
+.day{margin-top:24px;background:var(--raised);border:1px solid var(--line);border-radius:26px;padding:9px}
+#demo{height:min(490px,70svh);min-height:440px;border-radius:17px;overflow:hidden;position:relative;background:light-dark(#8fc0e6,#22305c)}
+#demo .window{aspect-ratio:auto;height:100%;--r:17px;box-shadow:none}
+.set{display:grid;grid-template-columns:auto minmax(0,1fr) 5em auto;gap:10px clamp(16px,2.4vw,36px);align-items:center;padding:9px 6px 0 9px}
+.set fieldset{position:relative;display:flex;gap:2px;margin-left:-3px;min-width:0}
 /* One highlight that slides from place to place. */
-.set fieldset::before{content:"";position:absolute;inset:0;background:var(--hover);clip-path:inset(var(--t,0) var(--r,100%) var(--b,0) var(--l,0) round 12px);transition:clip-path 340ms var(--s)}
+.set fieldset::before{content:"";position:absolute;inset:0;background:var(--hover);clip-path:inset(var(--t,0) var(--r,100%) var(--b,0) var(--l,0) round 12px);transition:clip-path 300ms var(--s)}
+.set.keys fieldset::before{transition:none}
 .set label{position:relative;display:block;cursor:pointer;transition:transform 140ms var(--s)}
-.set label:active{transform:scale(.96)}
+.set label:active{transform:scale(.97)}
 .set label input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
 .set label span{display:block;padding:9px 13px;border-radius:12px;font-size:15px;color:var(--muted);white-space:nowrap;transition:color 200ms var(--s)}
 .set label input:checked+span{color:var(--ink)}
 .set:not(.slides) label input:checked+span{background:var(--hover)}
 .set label input:focus-visible+span{outline:2px solid var(--accent);outline-offset:1px}
-@media(hover:hover){.set label:hover span{color:var(--ink)}}
+@media(hover:hover) and (pointer:fine){.set label:hover span{color:var(--ink)}.push:not(:disabled):hover,.flip:hover{background:var(--hover)}}
 .sun,.sun input{position:relative}
 .sun canvas{position:absolute;left:0;top:17px;width:100%;height:10px;border-radius:5px;image-rendering:pixelated}
 output{font-size:15px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.flip{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:12px;background:none;cursor:pointer;transition:transform 140ms var(--s),background-color 180ms var(--s)}
+.flip:active{transform:scale(.94)}
+.flip svg{grid-area:1/1;width:22px;height:22px;transition:transform 300ms var(--s),opacity 200ms var(--s)}
+.flip[aria-pressed=true] .day-on,.flip[aria-pressed=false] .night-on{opacity:0;transform:rotate(-50deg) scale(.8)}
 input[type=range]{--sun:#fff3cf;appearance:none;-webkit-appearance:none;width:100%;height:44px;margin:0;background:none;cursor:grab;display:block}
 input[type=range]:active{cursor:grabbing}
 input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:linear-gradient(90deg,#c49bc6,#5aa0de 30%,#7db4df 55%,#f0a563 72%,#8b4a86 82%,#1d2c5e)}
 input[type=range]::-moz-range-track{height:10px;border-radius:5px;background:linear-gradient(90deg,#c49bc6,#5aa0de 30%,#7db4df 55%,#f0a563 72%,#8b4a86 82%,#1d2c5e)}
 .sun.on input::-webkit-slider-runnable-track{background:none}
 .sun.on input::-moz-range-track{background:none}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-9px;border-radius:50%;background:var(--sun);border:1px solid #0d2b5238;box-shadow:0 2px 8px #0d2b524d,0 0 0 0 #ffd79600;transition:transform 180ms var(--s),box-shadow 180ms var(--s)}
-input[type=range]::-moz-range-thumb{box-sizing:border-box;width:28px;height:28px;border-radius:50%;background:var(--sun);border:1px solid #0d2b5238;box-shadow:0 2px 8px #0d2b524d,0 0 0 0 #ffd79600;transition:transform 180ms var(--s),box-shadow 180ms var(--s)}
-@media(hover:hover){input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.08)}input[type=range]:hover::-moz-range-thumb{transform:scale(1.08)}}
-input[type=range]:active::-webkit-slider-thumb{transform:scale(1.16);box-shadow:0 2px 8px #0d2b524d,0 0 0 9px #ffd79655}
-input[type=range]:active::-moz-range-thumb{transform:scale(1.16);box-shadow:0 2px 8px #0d2b524d,0 0 0 9px #ffd79655}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-9px;border-radius:50%;background:var(--sun);border:1px solid #0d2b5238;box-shadow:0 2px 8px #0d2b524d;transition:transform 180ms var(--s)}
+input[type=range]::-moz-range-thumb{box-sizing:border-box;width:28px;height:28px;border-radius:50%;background:var(--sun);border:1px solid #0d2b5238;box-shadow:0 2px 8px #0d2b524d;transition:transform 180ms var(--s)}
+@media(hover:hover) and (pointer:fine){input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.08)}input[type=range]:hover::-moz-range-thumb{transform:scale(1.08)}}
+input[type=range]:active::-webkit-slider-thumb{transform:scale(1.14)}
+input[type=range]:active::-moz-range-thumb{transform:scale(1.14)}
 
-/* Every mark of a bar is 10 ms. */
-.bars{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px 18px;align-items:center;margin-top:18px;font-size:15px}
-.bars dt{color:var(--muted)}
-.bars .now{color:var(--ink);font-weight:600}
-.bars dd{position:relative;display:flex;align-items:center;gap:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.bars i{display:block;height:22px;background:color-mix(in srgb,var(--control) 62%,var(--canvas));width:calc((100% - 84px)*var(--ms)/481)}
-.near .bars i{-webkit-mask:url(img/mark.svg) 0 0/calc(1000%/var(--ms)) 8px;mask:url(img/mark.svg) 0 0/calc(1000%/var(--ms)) 8px}
-.bars .now+dd i{background:var(--accent)}
-.again{display:flex;align-items:center;gap:9px;font:inherit;font-size:15px;color:var(--accent);background:none;border:0;border-radius:12px;padding:10px 12px;margin:20px 0 20px -12px;cursor:pointer;transition:background-color 180ms var(--s),transform 140ms var(--s)}
-.again[hidden]{display:none}
-.again:active{transform:scale(.97)}
-.again svg{width:16px;height:16px;transition:transform 420ms var(--s)}
-@media(hover:hover){.again:hover{background:var(--hover)}.again:hover svg{transform:rotate(-90deg)}}
-.more>div{display:flex;flex-direction:column;gap:12px}
-.more dd{order:-1;font:400 clamp(34px,3.2vw,44px)/1.1 var(--serif);letter-spacing:-.015em}
-.more dd span{display:block;font:400 15px/1.5 var(--sans);letter-spacing:0;color:var(--muted);min-height:1.5em;margin-top:4px}
-.more dt{font-size:15px;line-height:1.5;color:var(--muted)}
-.strip{order:-2!important;height:14px;position:relative;margin-bottom:14px;background:var(--line)}
-.near .strip{-webkit-mask:url(img/mark.svg) 0 0/2.5% 5px;mask:url(img/mark.svg) 0 0/2.5% 5px}
-.strip::before,.strip::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--was);background:color-mix(in srgb,var(--control) 62%,var(--canvas))}
-.strip::after{width:var(--now);background:var(--accent)}
-.note{margin-top:28px;font-size:15px;max-width:54em}
-
-.end .cells{border-top:0;margin-block:calc(0px - var(--gap))}
+.end{padding-block:0}
+.end .cells{grid-template-columns:minmax(0,7fr) minmax(0,5fr);border-top:0}
 .end .cells>*{border-bottom:0}
-.shape{position:relative;padding:0!important;min-height:clamp(330px,37vw,500px);display:grid;place-content:center start;font-size:clamp(46px,8vw,104px)}
+.shape{position:relative;padding:0!important;min-height:clamp(200px,17.5vw,252px);display:grid;place-content:center start;font-size:clamp(44px,6vw,88px)}
 .shape span{padding-left:var(--out);color:var(--ink)}
 .shape canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:crosshair}
 .shape.drawn span{opacity:0}
-.still{display:flex;flex-direction:column;justify-content:center}
-.still p{color:var(--ink)}
-.still .get{margin-bottom:0}
-footer{padding-block:28px 0;font-size:15px;color:var(--muted)}
-footer>div{display:flex;flex-wrap:wrap;gap:4px 28px}
+.last{display:flex;flex-direction:column;justify-content:center;padding-block:26px!important}
+.last p{color:var(--ink)}
+.last .get{margin-bottom:0}
+footer{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 40px;align-items:end;padding-block:16px 18px;font-size:15px;color:var(--muted)}
+footer>div{display:flex;flex-wrap:wrap;gap:0 26px}
 footer div a{padding:9px 0}
-footer p{margin-top:12px;max-width:62em}
-#name{width:100%;aspect-ratio:384/160;margin-top:clamp(36px,5vw,72px)}
-
+footer p{margin-top:4px;max-width:66em;font-size:14px}
+#name{width:clamp(150px,15vw,216px);aspect-ratio:384/160;grid-column:2;grid-row:1/3}
 .burst{position:absolute;z-index:4;width:0;height:0;pointer-events:none}
 .burst i{position:absolute;left:0;top:-1px;width:12px!important;height:2px!important;background:var(--wave)!important;-webkit-mask:none!important;mask:none!important;animation:none!important}
 
+/* ---------- floe in small ---------- */
+/* Its colors change as one, so they are what moves. */
+@property --f-canvas{syntax:"<color>";inherits:true;initial-value:#fef8ec}
+@property --f-tint{syntax:"<color>";inherits:true;initial-value:#f8f0e2}
+@property --f-raised{syntax:"<color>";inherits:true;initial-value:#fffcf8}
+@property --f-ink{syntax:"<color>";inherits:true;initial-value:#0d2b52}
+@property --f-muted{syntax:"<color>";inherits:true;initial-value:#253e5e}
+@property --f-accent{syntax:"<color>";inherits:true;initial-value:#072e9b}
+@property --f-line{syntax:"<color>";inherits:true;initial-value:#0d2b521c}
+@property --f-on{syntax:"<color>";inherits:true;initial-value:#fffcf8}
+@property --f-field{syntax:"<color>";inherits:true;initial-value:#fffcf8b8}
+.frame{container-type:inline-size;position:relative}
+.window{--r:14px;position:relative;aspect-ratio:78.4/50;border-radius:var(--r);background:light-dark(#8fc0e6,#22305c);box-shadow:0 0 0 1px var(--edge),0 2px 4px var(--fall),0 36px 64px -34px var(--fall)}
+.fl{--u:calc(100cqw/78.4);--bar:24;position:absolute;inset:0;overflow:hidden;color-scheme:light;color:var(--f-ink);font-size:calc(var(--u)*1.4);line-height:1.5;text-align:left;user-select:none;-webkit-user-select:none;
+  --f-canvas:var(--k-canvas);--f-tint:var(--k-tint);--f-raised:var(--k-raised);--f-ink:var(--k-ink);--f-muted:var(--k-muted);--f-accent:var(--k-accent);--f-line:color-mix(in srgb,var(--k-ink) 13%,transparent);--f-on:light-dark(var(--k-raised),#e8edf52e);--f-field:light-dark(#ffffff9e,#e8edf51c)}
+.fl.night{color-scheme:dark}
+.fl{--k-canvas:light-dark(#FEF8EC,#040F22);--k-tint:light-dark(#F8F0E2C7,#0A162AC2);--k-raised:light-dark(#FFFCF8,#111F36);--k-ink:light-dark(#0D2B52,#E8EDF5);--k-muted:light-dark(#253E5E,#CBD1DC);--k-accent:light-dark(#072E9B,#90B7FF)}
+.fl[data-ink=asagi]{--k-canvas:light-dark(#F4FAFB,#00121A);--k-tint:light-dark(#ECF3F3C7,#021921C2);--k-raised:light-dark(#FBFDFE,#07232C);--k-ink:light-dark(#0D303C,#E5EFF3);--k-muted:light-dark(#24424D,#C6D4D9);--k-accent:light-dark(#04596B,#7BD4E2)}
+.fl[data-ink=rokusho]{--k-canvas:light-dark(#F9FAEE,#08120C);--k-tint:light-dark(#F1F3E4C7,#0F1912C2);--k-raised:light-dark(#FDFDF7,#17221B);--k-ink:light-dark(#213021,#E7EFE9);--k-muted:light-dark(#344134,#C9D4CC);--k-accent:light-dark(#315835,#A3CF99)}
+.fl[data-ink=bengara]{--k-canvas:light-dark(#FFF7F1,#150D0B);--k-tint:light-dark(#FCEEE3C7,#1C1411C2);--k-raised:light-dark(#FEFCFB,#261D1A);--k-ink:light-dark(#3C251D,#F5EAE7);--k-muted:light-dark(#4D3730,#DCCDC9);--k-accent:light-dark(#893A20,#EEA786)}
+.fl[data-ink=shikon]{--k-canvas:light-dark(#FDF6FB,#110D19);--k-tint:light-dark(#F7EEF4C7,#181320C2);--k-raised:light-dark(#FFFCFE,#211C2B);--k-ink:light-dark(#31253E,#EEEBF4);--k-muted:light-dark(#423750,#D2CFDB);--k-accent:light-dark(#603680,#D1ACED)}
+.fl[data-ink=sumi]{--k-canvas:light-dark(#FCF8F2,#110F0D);--k-tint:light-dark(#F5F1E9C7,#181613C2);--k-raised:light-dark(#FEFDF9,#211F1C);--k-ink:light-dark(#2D2B27,#F2ECE4);--k-muted:light-dark(#3F3D39,#D8D0C5);--k-accent:light-dark(#2E2B26,#DBD7CF)}
+.fl .i{flex:none;width:calc(var(--u)*1.6);height:calc(var(--u)*1.6);fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.sky,.sky img{position:absolute;inset:0;width:100%;height:100%}
+/* It comes as a cut block. Its corners melt round when everything has arrived, so nothing has to wait for them. */
+@media(scripting:enabled){html:not(.calm) #lead .window{--r:0px}}
+#lead :is(.window,.sky,.tint){transition:border-radius 700ms var(--s)}
+/* Only the picture is cut round. A round cut around everything has the graphics card prepare every kind of drawing twice. */
+.sky{isolation:isolate;overflow:hidden;border-radius:var(--r)}
+.sky img{object-fit:cover}
+.sky canvas{position:absolute;inset:0;width:100%;height:100%;z-index:3}
+.tint{position:absolute;inset:0 auto 0 0;width:calc(var(--u)*var(--bar));background:var(--f-tint);border-radius:var(--r) 0 0 var(--r)}
+.tint::after{content:"";position:absolute;inset:0 0 0 auto;width:1px;background:var(--f-line)}
+.bar,.foot{position:absolute;left:calc(var(--u)*1.5);width:calc(var(--u)*(var(--bar) - 3));display:flex;align-items:center;gap:calc(var(--u)*1.4);color:var(--f-muted)}
+.bar{top:calc(var(--u)*1.1);height:calc(var(--u)*2.2)}
+.bar .ends{margin-left:auto;display:flex;gap:calc(var(--u)*1);--u:calc(100cqw/104)}
+.foot{bottom:calc(var(--u)*1.4)}
+.foot .i:last-child{margin-left:auto}
+.field:is(.fl *){position:absolute;margin:0;left:calc(var(--u)*1);top:calc(var(--u)*4.1);width:calc(var(--u)*(var(--bar) - 2));height:calc(var(--u)*3.4);display:flex;align-items:center;gap:calc(var(--u)*1);padding-inline:calc(var(--u)*1);border-radius:calc(var(--u)*1);background:var(--f-field);box-shadow:0 0 0 1px var(--f-line);color:var(--f-muted)}
+.fl .url{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.at .url{color:var(--f-ink)}
+.field:is(.fl *) .i:last-child{color:var(--f-accent);transition:opacity 240ms var(--s)}
+.fl:not(.at) .field .i:last-child{opacity:0}
+.list{position:absolute;left:calc(var(--u)*1);width:calc(var(--u)*(var(--bar) - 2));top:calc(var(--u)*8.8);bottom:calc(var(--u)*4)}
+.it{position:absolute;left:0;top:0;width:100%;height:calc(var(--u)*3.3);display:flex;align-items:center;border-radius:calc(var(--u)*.8);color:var(--f-muted)}
+.it.leaves{pointer-events:none}
+.it .go{flex:1;min-width:0;height:100%;display:flex;align-items:center;gap:calc(var(--u)*1);padding:0 calc(var(--u)*1);transition:none;border:0;background:none;text-align:left;font:inherit;color:inherit;border-radius:inherit}
+.it .name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it.on{color:var(--f-ink);background:var(--f-on);box-shadow:0 0 0 1px var(--f-line),0 calc(var(--u)*.2) calc(var(--u)*.6) #0000001a}
+.it.on .name{font-weight:600}
+.it.deep{padding-left:calc(var(--u)*1.4)}.it.deep.on{padding-left:0;left:calc(var(--u)*1.4);width:calc(100% - var(--u)*1.4)}
+.it.inner{padding-inline:calc(var(--u)*.3)}.it.inner.on{padding:0;left:calc(var(--u)*.3);width:calc(100% - var(--u)*.6)}
+.it.sleeps .ic,.it.sleeps .name{opacity:.62}
+.it.sleeps .go>.i:last-child{width:calc(var(--u)*1.3);opacity:.8}
+.it.tile{--w:calc((100% - var(--u)*1.2)/3);width:var(--w);margin-left:calc(var(--col)*(var(--w) + var(--u)*.6))}
+.fl svg{overflow:visible}
+.it.tile .go{justify-content:center;padding:0;box-shadow:0 0 0 1px var(--f-line)}
+.it.tile .name{display:none}
+.it.who,.it.head{height:calc(var(--u)*2.2);font-size:calc(var(--u)*1.2);padding-inline:calc(var(--u)*1)}
+.it.who{gap:calc(var(--u)*1.2)}
+.it .dot{width:calc(var(--u)*.9);height:calc(var(--u)*.9);margin-left:calc(var(--u)*.3);border-radius:50%}
+.it.part{height:1px;left:calc(var(--u)*.8);width:calc(100% - var(--u)*1.6);background:var(--f-ink);opacity:.22;border-radius:0}
+.it.group{box-shadow:0 0 0 1px var(--f-line);background:light-dark(#ffffff52,#ffffff0d)}
+.it.group{pointer-events:none}
+.ic{flex:none;display:grid;place-items:center;width:calc(var(--u)*1.6);height:calc(var(--u)*1.6);border-radius:calc(var(--u)*.4);background:var(--c)}
+.ic svg{width:100%;height:100%;fill:none;stroke:light-dark(#fff,#0c1421);stroke-width:1.7;stroke-linecap:round}
+.ic.mark{background:none}
+.ic.mark svg{stroke:none}
+.mark .blossom{fill:light-dark(#dd7d99,#f2a9bd)}.mark .leaf{fill:light-dark(#5f9360,#9cc79a)}.mark .wave{fill:light-dark(#3f86ad,#8dc4e2)}.ic.mark .snow{fill:none;stroke:light-dark(#5b8fc4,#b4d8f6);stroke-width:1.9}
+.panes{position:absolute;inset:0 0 0 calc(var(--u)*var(--bar))}
+.pane{position:absolute;inset:calc(var(--u)*1);padding:calc(var(--u)*3.2) calc(var(--u)*4);overflow:hidden;border-radius:calc(var(--u)*1.1);background:var(--f-raised);box-shadow:0 0 0 1px var(--f-line),0 calc(var(--u)*1.2) calc(var(--u)*3) calc(var(--u)*-1.6) #00000059;color:var(--f-ink)}
+.pane.half{padding:calc(var(--u)*2.8) calc(var(--u)*2.2)}
+.pane.a{right:calc(50% + var(--u)*.4)}.pane.b{left:calc(50% + var(--u)*.4)}
+.pane.a{box-shadow:0 0 0 calc(var(--u)*.2) var(--f-accent)}
+.pane.bare{background:none;box-shadow:none;display:grid;place-items:center;inset:0;padding:0}
+.pane h4{margin:0 0 .3em;font:400 calc(var(--u)*3)/1.15 var(--serif);letter-spacing:-.01em;color:var(--c,var(--f-ink))}
+.pane h5{margin:1.3em 0 .2em;font-size:inherit;font-weight:600}
+.pane p{margin:0;max-width:34em;font-size:inherit;color:inherit}
+.pane ul{list-style:none;margin:calc(var(--u)*1.2) 0;padding:0;max-width:calc(var(--u)*46)}
+.pane li{display:flex;gap:calc(var(--u)*1.4);padding:calc(var(--u)*.75) 0;border-bottom:1px solid var(--f-line);font-variant-numeric:tabular-nums}
+.pane li span{flex:1}.pane li span:first-child{flex:1.7}
+.pane li b{font-weight:600}
+.ask{display:flex;align-items:center;gap:calc(var(--u)*1.2);width:min(76%,calc(var(--u)*40));height:calc(var(--u)*4.8);padding:0 calc(var(--u)*1.8);border-radius:calc(var(--u)*1.6);background:light-dark(#ffffffd6,#0b1426d1);color:var(--f-muted);box-shadow:0 0 0 1px var(--f-line),0 calc(var(--u)*1) calc(var(--u)*2.6) calc(var(--u)*-1.4) #00000066;font-size:calc(var(--u)*1.55)}
+.none{color:var(--f-ink);padding:calc(var(--u)*1) calc(var(--u)*2)!important;background:var(--f-raised);border-radius:calc(var(--u)*1)}
+.sign{display:grid;gap:calc(var(--u)*1);margin-top:calc(var(--u)*1.8);width:min(100%,calc(var(--u)*26))}
+.sign>*{display:flex;align-items:center;height:calc(var(--u)*3.8);padding:0 calc(var(--u)*1.2);border-radius:calc(var(--u)*.8);box-shadow:0 0 0 1px var(--f-line);font-style:normal;color:var(--f-muted)}
+.sign b{justify-content:center;font-weight:600;background:var(--c);color:light-dark(#fff,#0c1421)}
+.over>*{position:absolute;z-index:4;background:var(--f-raised);color:var(--f-ink);box-shadow:0 0 0 1px var(--f-line),0 calc(var(--u)*2) calc(var(--u)*5) calc(var(--u)*-1.6) #00000073;transform-origin:0 0}
+.over .key{left:calc(var(--u)*1);top:calc(var(--u)*4.1);width:calc(var(--u)*39);display:flex;gap:calc(var(--u)*1.1);padding:calc(var(--u)*1.4);border-radius:calc(var(--u)*1.2)}
+.over .key div{flex:1}
+.over .key b{font-weight:600}
+.over .key p{margin:0;font-size:inherit;color:var(--f-muted);max-width:none}
+.over .key u{display:inline-block;margin-top:calc(var(--u)*1);padding:calc(var(--u)*.6) calc(var(--u)*1.2);border-radius:calc(var(--u)*.8);text-decoration:none;font-weight:600;background:var(--f-accent);color:light-dark(#fff,#0c1421)}
+.over .find{left:50%;top:24%;width:min(86%,calc(var(--u)*46));margin-left:calc(min(86%,var(--u)*46)/-2);border-radius:calc(var(--u)*1.6);overflow:hidden;transform-origin:50% 0}
+.over .ask{width:100%;background:none;border-radius:0;box-shadow:0 1px 0 var(--f-line);gap:calc(var(--u)*1.2);color:var(--f-ink)}
+.pane .ask{transition:opacity 260ms var(--s)}
+.finds .pane .ask{opacity:0}
+.caret{width:1px;height:1.3em;margin-left:calc(var(--u)*-1);background:var(--f-accent)}
+.over ol{list-style:none;margin:0;padding:calc(var(--u)*.8)}
+.over li{display:flex;align-items:center;gap:calc(var(--u)*1.1);height:calc(var(--u)*3.8);padding:0 calc(var(--u)*1.1);border-radius:calc(var(--u)*.8);transition:background-color 240ms var(--s)}
+.over li span{flex:1}.over li small{font-size:inherit;color:var(--f-muted)}
+.over li.hit{background:color-mix(in srgb,var(--f-accent) 13%,transparent)}
+/* On a narrow page the window is narrow too: the same list, and less of the page. */
+@container (max-width:560px){
+  .window:not(.big){aspect-ratio:43/32}
+  .fl:not(.live){--u:calc(100cqw/43);--bar:18.5}
+  .fl:not(.live) :is(.ends,.foot){display:none}
+  .fl:not(.live) .pane{padding:calc(var(--u)*2.2) calc(var(--u)*1.8)}
+  .fl:not(.live) .pane.a{inset:calc(var(--u)*1) calc(var(--u)*1) calc(50% + var(--u)*.4)}
+  .fl:not(.live) .pane.b{inset:calc(50% + var(--u)*.4) calc(var(--u)*1) calc(var(--u)*1)}
+  .fl:not(.live) .pane h4{font-size:calc(var(--u)*2.5)}
+  .fl:not(.live) .ask{width:84%;white-space:nowrap;padding:0 calc(var(--u)*1.2);gap:calc(var(--u)*.8)}
+  .fl:not(.live) .over .ask{width:100%}
+  .fl:not(.live) .over .key{width:calc(var(--u)*34)}
+}
+/* The live one has real sizes, a finger's worth of room and its own scroll. */
+.fl.live{--u:10px;user-select:auto;-webkit-user-select:auto}
+.live .list{overflow:hidden auto;overscroll-behavior:auto;scrollbar-width:none;margin:-3px;padding:3px;width:calc(var(--u)*(var(--bar) - 2) + 6px);left:calc(var(--u)*1);contain:strict;contain:layout paint}
+.live .list::before{content:"";display:block;height:calc(var(--u)*var(--high,0))}
+.live .it{left:3px;top:3px;width:calc(100% - 6px)}
+.live .it:is(.who,.head){font-size:14px}
+.live .it.tile{--w:calc((100% - 6px - var(--u)*1.2)/3);width:var(--w)}
+.live .it.deep.on,.live .it.inner.on{left:3px;width:calc(100% - 6px)}
+.live .it.part{left:8px;width:calc(100% - 16px)}
+.live .it .go{cursor:pointer}
+.live .tool,.live .act{display:grid;place-items:center;border:0;padding:0;background:none;color:var(--f-muted);cursor:pointer;border-radius:8px;width:28px;height:28px;transition:transform 140ms var(--s)}
+.live .bar .ends{--u:7px;gap:12px}
+.live .tool{margin-left:-6px}.live .tool+.tool{margin-left:-8px}
+.live .tool:disabled{opacity:.4;cursor:default}
+.live .act{position:relative;flex:none;margin-right:2px;opacity:0}
+.live .act .i{width:15px;height:15px}
+.live .on .act,.live .it:focus-within .act{opacity:1}
+.live .act:active,.live .tool:active{transform:scale(.92)}
+.live :focus-visible{outline-color:var(--f-accent);outline-offset:-2px;border-radius:8px}
+.live input.url{height:100%;padding:0;border:0;background:none;color:var(--f-ink);font:inherit;outline:0}
+.live input.url::placeholder{color:var(--f-muted);opacity:1}
+.live .field:focus-within{box-shadow:0 0 0 2px var(--f-accent);background:var(--f-raised)}
+.live .pane{overflow:auto;user-select:text;-webkit-user-select:text}
+@media(hover:hover) and (pointer:fine){
+  .live .it:is(.row,.tile,.new):not(.on):hover{background:light-dark(#ffffff73,#ffffff1a)}
+  .live .it:hover .act{opacity:1}
+  .live :is(.tool:not(:disabled),.act):hover{background:var(--f-line);color:var(--f-ink)}
+}
+.sugg{position:absolute;z-index:5;left:10px;top:79px;width:min(340px,calc(100% - 20px));padding:6px;border-radius:12px;background:var(--f-raised);box-shadow:0 0 0 1px var(--f-line),0 18px 40px -14px #00000073}
+.sugg button,.found button{display:flex;align-items:center;gap:10px;width:100%;min-height:36px;padding:0 10px;border:0;border-radius:8px;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.sugg small,.found small{margin-left:auto;font-size:14px;color:var(--f-muted)}
+.sugg button:focus-visible{outline:0;background:color-mix(in srgb,var(--f-accent) 13%,transparent)}
+@media(hover:hover) and (pointer:fine){.sugg button:hover,.found button:hover{background:color-mix(in srgb,var(--f-accent) 13%,transparent)}}
+.found{margin-top:14px;max-width:430px;border-top:1px solid var(--f-line)}
+.found button{border-radius:0;border-bottom:1px solid var(--f-line);min-height:40px;padding:0}
+.toast{position:absolute;z-index:6;right:18px;bottom:18px;display:flex;align-items:center;gap:12px;padding:5px 6px 5px 16px;border-radius:12px;background:var(--f-ink);color:var(--f-canvas);transition:opacity 220ms var(--s),transform 220ms var(--s)}
+.toast:not(.on){opacity:0;transform:translateY(8px);visibility:hidden;transition:opacity 220ms var(--s),transform 220ms var(--s),visibility 0s 220ms}
+.toast button{min-height:34px;padding:0 12px;border:0;border-radius:8px;background:color-mix(in srgb,var(--f-canvas) 18%,transparent);cursor:pointer;font-weight:600}
+
+/* ---------- motion ---------- */
 @media screen and (prefers-reduced-motion:no-preference){
   /* Two moves that cancel out uncover the stroke without painting it again. */
   .water{animation:uncover 1300ms var(--s) both}
   .water svg{animation:stay 1300ms var(--s) both}
-  /* The window comes as a cut block and its corners melt round. It also lets a phone draw its first picture sooner. */
-  .window{animation:settle 4200ms 150ms var(--s) both,melt 900ms 900ms var(--s) backwards}
-  h1 b,h1 span,.lead>div{animation:surface 1000ms var(--s) both}
-  h1 span{animation-delay:70ms}.lead>div{animation-delay:150ms}
+  .raft{animation:bob 7s 1.4s var(--s) infinite alternate}
+  .away .raft{animation-play-state:paused}
+  .fl{transition:--f-canvas 620ms var(--s),--f-tint 620ms var(--s),--f-raised 620ms var(--s),--f-ink 620ms var(--s),--f-muted 620ms var(--s),--f-accent 620ms var(--s),--f-line 620ms var(--s),--f-on 620ms var(--s),--f-field 620ms var(--s)}
+  .fl.live{transition-duration:300ms}
+  @media(min-width:1000px){.told .beat:not(.hero,.here) h2{color:var(--second)}}
   .play i{animation:fill calc(var(--ms)*1ms) linear both}
-  .playing svg{animation:turn 481ms linear infinite}
-  .rise{opacity:0;transform:translateY(20px)}
-  .risen{transition:opacity 700ms var(--s),transform 700ms var(--s)}
-  .rule::before{transform:scaleX(0)}
-  .ruled::before{transition:transform 1100ms var(--s)}
-  .strip.wait{clip-path:inset(0 100% 0 0)}
-  .strip{transition:clip-path 900ms 200ms var(--s)}
+  .rise{opacity:0;transform:translateY(16px)}
+  .risen{transition:opacity 600ms var(--s),transform 600ms var(--s)}
+  .rule:is(section,footer)::before{transform:scaleX(0)}
+  .ruled::before{transition:transform 1000ms var(--s)}
+  /* The stage opens from a card to the whole page. */
+  .vault.shut{clip-path:inset(28px calc(var(--side)*.6) 0 round 28px)}
+  .vault{clip-path:inset(-260px 0 0 round 0);transition:clip-path 760ms var(--s)}
   .soon:hover i,.soon:active i{animation:lap 900ms var(--s) infinite}
   .soon i:nth-of-type(2){animation-delay:110ms!important}.soon i:nth-of-type(3){animation-delay:220ms!important}
-  .brand:hover .mark,.brand:active .mark{animation:bob 1400ms var(--s)}
-  .stage.wait::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,#fff0 30%,#fff3 50%,#fff0 70%);animation:shine 1600ms var(--s) infinite}
+  .hero:is(.hero)>*{animation:surface 900ms var(--s) both}
+  /* The opening: the mark is drawn in the middle and goes to its place. Everything is there after a second. */
+  .opening header{position:relative;z-index:21}
+  .opening .brand .mark{transform-origin:0 0;animation:draw 460ms var(--s) both,home 560ms 420ms var(--s) both}
+  .opening .brand .word{animation:show 320ms 720ms var(--s) both}
+  .opening nav{animation:show 320ms 640ms var(--s) both}
+  .opening::after{content:"";position:fixed;z-index:20;inset:0;background:var(--canvas);pointer-events:none;animation:part 420ms 500ms var(--s) both}
+  .opening .hero>*{animation-delay:380ms}
 }
+@media screen and (prefers-reduced-motion:reduce){.opening::after{content:"";position:fixed;z-index:20;inset:0;background:var(--canvas);pointer-events:none;animation:part 180ms linear both}}
 @keyframes uncover{from{transform:translateX(-100%)}}
 @keyframes stay{from{transform:translateX(100%)}}
-@keyframes surface{from{transform:translateY(max(.5em,18px))}}
-@keyframes settle{0%{transform:translateY(-14px) rotate(-.5deg)}24%{transform:translateY(7px) rotate(.42deg)}48%{transform:translateY(-4px) rotate(-.24deg)}72%{transform:translateY(2px) rotate(.1deg)}100%{transform:none}}
-@keyframes melt{from{border-radius:0}}
+@keyframes surface{from{transform:translateY(16px)}}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(7px)}}
 @keyframes fill{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
-@keyframes turn{to{transform:rotate(-360deg)}}
 @keyframes lap{50%{transform:translateY(-4px);opacity:1}}
-@keyframes bob{25%{transform:translateY(-3px) rotate(-3deg)}60%{transform:translateY(2px) rotate(2deg)}}
-@keyframes shine{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@keyframes draw{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@keyframes home{from{transform:translate(calc(50vw - max(0px,(100vw - var(--page))/2) - var(--side) - 109px),calc(44svh - 60px)) scale(3.5)}to{transform:none}}
+@keyframes show{from{opacity:0}}
+@keyframes part{to{opacity:0;visibility:hidden}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,::before,::after{transition:none!important}}
 
-@media(scripting:none){.later{content-visibility:visible}.field,.sprite,.print,.sun canvas,#sea,#name{display:none}.hero{padding-bottom:var(--gap)}footer{padding-bottom:44px}}
-@media(max-width:1080px){.set{grid-template-columns:minmax(0,1fr) auto}.set fieldset{grid-column:1/-1;justify-self:start}.cells>.four{grid-column:span 6}}
+@media(scripting:none){.later{content-visibility:visible}.field:not(.fl *),.sprite,.print,.sun canvas,#sea,#name,#try,.beat .frame{display:none}}
+@media(min-width:1000px){.beat .frame{display:none}}
+@media(max-width:1180px){.set{grid-template-columns:minmax(0,1fr) 5em auto}.set fieldset{grid-column:1/-1;justify-self:start}}
+@media(max-width:999px){
+  h2{font-size:clamp(32px,5vw,42px)}
+  .story{display:flex;flex-direction:column;padding-bottom:108px}
+  /* Soft shadows, and rings of shadow around something you can see through, are slow to start on a phone. */
+  .window{box-shadow:none;outline:1px solid color-mix(in srgb,var(--ink) 16%,var(--canvas))}
+  .fl:not(.live) :is(.it.on,.ask,.field,.it.group,.it.tile .go){box-shadow:none;outline:1px solid var(--f-line)}
+  .tell{display:contents}
+  .beat{order:2;padding-block:28px 32px}
+  .beat .frame{margin-top:18px}
+  .hero{order:0;min-height:0;padding-block:34px 6px}
+  .pin{order:1;position:relative;top:0;--w:100%;margin-bottom:112px}
+  .float,.float .print{--top:92px}
+  .float{padding-top:92px}
+  .float .print{left:50%;top:calc(92px + var(--cell,3px)*-47)}
+  .float .print{-webkit-mask:none;mask:none}
+  .sprite.perch{left:auto;right:3%;width:min(34%,190px);top:98px}
+  .vault .top{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+  .vault .sprite{height:clamp(180px,34vw,280px)}
+}
 @media(max-width:820px){
-  .lead,.intro{grid-template-columns:minmax(0,1fr)}
-  .cells>*,.cells>.half,.cells>.wide{grid-column:1/-1}
-  .field{height:88px}
-  /* The window drifts out of the picture and stays large enough to read. */
-  .window{width:max(100%,600px)}
+  .cells,.end .cells{grid-template-columns:minmax(0,1fr)}
+  .intro{grid-template-columns:minmax(0,1fr) auto}.intro>:first-child{grid-column:1/-1}.intro .sprite{width:130px;height:88px;margin-block:0;order:2}
+  .field{height:56px;margin-bottom:10px}
+  #try{padding-block:44px 130px}
   nav a:not(.keep){display:none}
-  .floe{margin-top:84px}
-  .perch{left:auto;right:-6px;width:172px}
-  .intro .sprite{margin-block:0}
+  footer{grid-template-columns:minmax(0,1fr)}
+  #name{grid-column:1;grid-row:auto;margin-top:12px}
 }
 /* A finger needs 44 px. The room inside a line of text does not move the lines. */
 @media(pointer:coarse),(max-width:820px){
@@ -294,18 +458,46 @@ footer p{margin-top:12px;max-width:62em}
   .source{padding-block:11px;margin-block:-5px}
   p a:not(.source){padding-block:13px}
   #privacy .note{line-height:2}
-  .again,.look,nav a,.brand{touch-action:manipulation}
+  .live .tool,.live .act{width:44px;height:44px}
+  .live .tool{margin-left:-12px}.live .tool+.tool{margin-left:-12px}
+  .live .act{margin-right:0;margin-left:-6px}
+  .live .it:is(.row,.tile,.new,.folder){height:44px}
+  .live .it.on .act{opacity:1}.live .it:not(.on) .act{display:none}
+  .live .field{height:44px}
+  .live .list{top:98px}
+  .sugg{top:92px}.sugg button,.found button,.toast button{min-height:44px}
+  .live input.url{font-size:16px}
+  .push,nav a,.brand,summary,.live button{touch-action:manipulation}
+  nav a{display:grid;place-items:center;min-height:44px;white-space:nowrap}
 }
-@media(max-width:560px){
-  .day{border-radius:24px;padding:7px;margin-inline:-6px}
-  .stage{border-radius:17px;aspect-ratio:4/3}
-  .set{padding:10px 9px 5px;grid-template-columns:minmax(0,1fr)}
+/* The hero has the link to the source too. */
+@media(max-width:374px){nav{gap:0}nav a.keep:last-child{display:none}}
+/* On a phone the page comes first and the list stands under it, where the thumb is. */
+@media(max-width:700px){
+  .day{border-radius:22px;padding:6px;margin-inline:-6px}
+  #demo{height:620px;border-radius:16px}
+  #demo .window{--r:16px}
+  .live .tint{inset:0;width:100%;-webkit-mask:linear-gradient(#000 62px,#0000 62px 336px,#000 336px);mask:linear-gradient(#000 62px,#0000 62px 336px,#000 336px)}
+  .live .tint::after{display:none}
+  .live .bar{left:8px;top:9px;width:auto;height:44px;gap:0;z-index:2}
+  .live .bar .tool{margin:0;width:38px}
+  .live .bar .tool:last-of-type,.live .ends,.live .foot{display:none}
+  .live .field{left:88px;top:9px;width:calc(100% - 98px)}
+  .live .panes{inset:62px 0 auto;height:274px}
+  .live .pane{inset:4px 8px 8px;padding:18px 18px}
+  .live .pane.bare{inset:0}
+  .live .list{top:342px;bottom:6px;left:10px;width:calc(100% - 20px)}
+  .sugg{top:60px;left:10px;width:calc(100% - 20px)}
+  .toast{right:10px;bottom:10px}
+  .set{padding:8px 6px 4px;grid-template-columns:minmax(0,1fr) auto}
   .set fieldset{display:grid;grid-template-columns:1fr 1fr;margin:0;justify-self:stretch}
   .set label span{text-align:center}
-  output{text-align:left}
+  .set .sun{grid-column:1/-1}
+  output{text-align:left;padding-left:6px}
+  .acts .push{flex:1}
   .soon{flex:1 1 100%}
-  .cells>.four{grid-column:1/-1}
-  .more dd span:empty{display:none}
+  .vault .top{grid-template-columns:minmax(0,1fr)}
+  .vault .sprite{height:150px;order:-1}
 }
 </style>
 </head>
@@ -317,64 +509,99 @@ footer p{margin-top:12px;max-width:62em}
 <a class="skip" href="#main">Skip to content</a>
 <header class="wrap">
   <a class="brand" href="./" aria-label="floe home"><svg class="mark" fill="currentColor" aria-hidden="true"><use href="#mark"/></svg><svg class="word" fill="currentColor" aria-hidden="true"><use href="#word"/></svg></a>
-  <nav aria-label="Main"><a href="#features">Features</a><a href="#speed">Speed</a><a class="keep" href="#privacy">Privacy</a><a class="keep" href="https://github.com/bootsphotography1-beep/drift-browser">GitHub</a></nav>
+  <nav aria-label="Main"><a href="#features">Features</a><a href="#speed">Speed</a><a class="keep" href="#privacy">Privacy</a><a class="keep" href="#try">Try it</a><a class="keep" href="https://github.com/bootsphotography1-beep/drift-browser">GitHub</a></nav>
 </header>
 <main id="main">
-<section class="hero wrap">
-  <div class="lead">
-    <h1><b>A calm browser</b> <span>for Mac and Windows</span></h1>
-    <div>
+<div class="story wrap" id="story">
+  <div class="pin" id="pin"><div class="float go" id="float" data-touch>
+    <canvas class="print" data-print="sun" aria-hidden="true"></canvas>
+    <canvas class="sprite perch" data-sprite="floe" aria-hidden="true"></canvas>
+    <div class="raft"><div class="frame" id="lead" role="img" aria-label="The floe window: a list of tabs on the left, and beside it a new tab that looks out on snowy mountains over a lake. It changes with the text next to it."><div class="window" aria-hidden="true"><div class="fl" data-ink="gunjo"><div class="sky" data-now="alpine-dawn:1.000"><img alt="" data-name="alpine-dawn" fetchpriority="high" sizes="(max-width: 999px) 92vw, 800px" srcset="img/sky/alpine-dawn-800.avif 800w,img/sky/alpine-dawn-1600.avif 1600w" src="img/sky/alpine-dawn-800.avif" width="1600" height="1000"></div><div class="tint"></div><div class="bar"><div class="tool"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg></div><div class="tool"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></div><div class="tool"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg></div><span class="ends"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"></rect></svg><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></span></div><div class="field"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg><span class="url">Search or enter address</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c2.4 2 5 3 8 3.6v6.2c0 5-3.9 8.2-8 10.2-4.1-2-8-5.2-8-10.2V5.6C7 5 9.6 4 12 2Z"></path><path d="m8.5 11.8 2.4 2.4 4.8-5"></path></svg></div><div class="list" style="--high: 27.900000000000006;"><div data-id="who" class="it who" style="margin-top: calc(var(--u)*0);"><i class="dot" style="background:var(--box-indigo)"></i><span class="name">Personal</span></div><div data-id="new" class="it new" style="margin-top: calc(var(--u)*2.7);"><div class="go"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg><span class="name">New tab</span></div></div><div data-id="ice" class="it row" style="margin-top: calc(var(--u)*6.300000000000001);"><div class="go"><i class="ic" style="--c:var(--box-indigo)"><svg viewBox="0 0 16 16"><path d="M3.5 9.2c1.5-2.6 3-2.6 4.5-.9s3 1.7 4.5-.9"></path></svg></i><span class="name">Sea ice atlas</span></div></div><div data-id="tide" class="it row" style="margin-top: calc(var(--u)*9.9);"><div class="go"><i class="ic" style="--c:var(--box-teal)"><svg viewBox="0 0 16 16"><path d="M3.5 9.2c1.5-2.6 3-2.6 4.5-.9s3 1.7 4.5-.9"></path></svg></i><span class="name">Tide tables</span></div></div><div data-id="trains" class="it row" style="margin-top: calc(var(--u)*13.5);"><div class="go"><i class="ic" style="--c:var(--box-plum)"><svg viewBox="0 0 16 16"><path d="M3.5 9.2c1.5-2.6 3-2.6 4.5-.9s3 1.7 4.5-.9"></path></svg></i><span class="name">Night trains</span></div></div><div data-id="tea" class="it row" style="margin-top: calc(var(--u)*17.1);"><div class="go"><i class="ic" style="--c:var(--box-moss)"><svg viewBox="0 0 16 16"><path d="M3.5 9.2c1.5-2.6 3-2.6 4.5-.9s3 1.7 4.5-.9"></path></svg></i><span class="name">Tea notebook</span></div></div><div data-id="birds" class="it row" style="margin-top: calc(var(--u)*20.700000000000003);"><div class="go"><i class="ic" style="--c:var(--box-amber)"><svg viewBox="0 0 16 16"><path d="M3.5 9.2c1.5-2.6 3-2.6 4.5-.9s3 1.7 4.5-.9"></path></svg></i><span class="name">Winter birds</span></div></div><div data-id="blank" class="it row on" style="margin-top: calc(var(--u)*24.300000000000004);"><div class="go"><i class="ic mark"><svg class="snow" viewBox="-13 -13 26 26" aria-hidden="true"><path d="M0 0L0.00 -11.40M-3.20 -9.80L0.00 -6.60L3.20 -9.80M0 0L9.87 -5.70M6.89 -7.67L5.72 -3.30L10.09 -2.13M0 0L9.87 5.70M10.09 2.13L5.72 3.30L6.89 7.67M0 0L0.00 11.40M3.20 9.80L0.00 6.60L-3.20 9.80M0 0L-9.87 5.70M-6.89 7.67L-5.72 3.30L-10.09 2.13M0 0L-9.87 -5.70M-10.09 -2.13L-5.72 -3.30L-6.89 -7.67"></path></svg></i><span class="name">New tab</span></div></div></div><div class="foot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 17H5"></path><path d="M19 7h-9"></path><circle cx="17" cy="17" r="3"></circle><circle cx="7" cy="7" r="3"></circle></svg><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="M12 3v18"></path></svg></div><div class="panes" data-now="new"><div class="pane bare"><div class="ask"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg><span>Search or address</span></div></div></div><div class="over"></div></div></div></div></div>
+    <div class="water" aria-hidden="true"><svg viewBox="29 108 470 37" preserveAspectRatio="none" fill="currentColor"><path d="M329.0 144.1L323.0 144.1L320.0 142.8L317.0 143.4L316.0 141.9L315.0 142.0L314.0 144.0L313.0 144.2L302.0 143.6L299.0 142.1L297.0 143.5L286.0 143.3L282.0 141.6L277.0 142.3L267.0 141.3L265.0 140.3L263.0 140.7L259.0 139.1L256.0 139.7L251.0 139.4L243.0 137.0L239.0 137.4L237.0 136.5L213.0 132.2L211.0 131.0L207.1 131.0L205.0 130.0L202.0 130.3L191.0 127.4L176.0 125.3L169.0 123.1L164.0 123.4L153.0 120.7L151.0 121.3L127.0 117.8L118.0 117.5L115.0 116.5L107.0 117.0L101.0 116.7L98.0 115.8L85.0 116.4L82.0 115.6L79.0 116.5L73.0 115.9L62.0 117.1L59.0 116.4L57.0 117.2L47.0 118.0L42.0 117.6L32.0 119.5L29.4 119.0L31.0 118.0L46.0 114.6L58.0 113.6L65.0 111.6L73.0 111.5L85.0 109.6L90.0 110.0L101.0 108.9L103.0 109.4L120.0 109.5L122.0 108.9L131.0 110.1L134.0 109.7L148.0 110.6L150.0 111.3L158.0 111.6L160.0 112.4L175.0 113.6L177.0 114.3L216.0 119.6L222.0 121.2L248.0 124.6L261.0 127.4L268.0 127.6L270.0 128.5L276.0 128.5L290.0 130.9L297.0 130.5L300.0 131.2L303.0 130.9L306.0 131.9L317.0 131.7L324.0 132.8L332.0 131.8L342.0 132.4L349.0 131.3L355.0 131.6L365.0 129.8L368.0 130.3L373.0 129.2L378.0 129.3L391.0 126.8L392.2 127.0L393.0 128.4L394.0 128.4L397.0 127.7L401.0 125.5L406.0 124.4L407.0 124.3L409.0 125.9L411.0 124.9L413.2 125.0L414.6 123.0L416.0 122.5L419.0 123.0L421.0 121.7L423.0 121.6L426.0 123.3L427.0 122.5L431.0 122.5L431.5 121.0L433.0 120.1L439.0 119.2L443.0 119.3L444.0 118.6L445.1 119.0L444.3 121.0L443.0 120.5L438.0 122.6L436.0 123.9L436.3 125.0L437.0 125.9L438.0 125.8L442.0 124.9L446.0 123.1L447.0 124.0L445.5 126.0L443.0 127.5L440.0 126.6L438.0 127.7L436.0 126.0L433.8 126.0L433.0 124.5L431.0 125.9L428.0 124.8L424.0 126.4L413.0 128.0L409.7 130.0L410.0 131.1L413.0 130.5L414.0 131.0L413.0 132.7L410.0 133.8L408.0 133.4L405.0 134.9L403.7 134.0L407.6 132.0L407.9 131.0L407.2 130.0L404.0 130.4L398.0 133.1L396.0 132.3L394.0 132.6L393.2 133.0L394.0 134.1L396.1 135.0L396.2 136.0L395.0 136.4L392.0 135.4L389.0 137.3L387.0 137.1L386.6 136.0L387.3 135.0L388.0 134.1L389.0 134.4L390.1 133.0L389.0 132.4L384.0 134.1L382.8 136.0L384.2 137.0L383.0 138.3L378.0 138.5L371.0 140.3L370.0 140.0L369.7 139.0L372.1 137.0L372.1 136.0L371.0 135.4L369.5 136.0L368.0 138.0L366.4 138.0L365.8 140.0L364.0 141.2L356.0 141.8L354.0 140.4L346.0 143.1L341.0 143.5L339.0 143.4L336.0 141.6L334.8 142.0L335.0 143.0L334.0 143.5L332.0 142.5ZM485.0 116.3L481.0 116.3L480.7 115.0L484.0 113.5L486.0 113.7L487.7 115.0ZM473.0 117.1L471.4 117.0L472.0 114.7L476.0 115.4L478.3 115.0L478.0 116.2ZM449.0 121.4L447.2 119.0L447.7 118.0L450.0 117.9L451.0 118.7L453.0 117.5L455.0 118.3L457.0 116.8L461.0 115.7L466.6 117.0L467.6 118.0L464.0 119.4L462.0 119.0L460.0 117.6L457.0 119.6L451.0 120.3ZM496.0 118.4L494.0 118.9L492.5 118.0L495.0 116.8L498.5 117.0L498.0 117.7L497.0 117.1ZM432.0 129.0L429.0 128.9L428.6 128.0L431.0 126.1L432.0 126.1L433.0 128.0ZM425.0 131.1L422.3 131.0L422.3 130.0L425.0 129.1L425.8 130.0Z"/></svg></div>
+    <canvas id="sea" aria-hidden="true"></canvas>
+  </div></div>
+  <div class="tell">
+    <section class="beat hero" data-scene="start">
+      <h1><b>A calm browser</b> <span>for Mac and Windows</span></h1>
       <p>floe opens fast, stays out of the way and encrypts your browsing data on your device. It is open source, written in Rust, and uses the web engine your system already has.</p>
       <div class="get"><div class="soon"><button type="button" disabled>Download for Mac<small>Coming soon<i></i><i></i><i></i></small></button></div><div class="soon"><button type="button" disabled>Download for Windows<small>Coming soon<i></i><i></i><i></i></small></button></div></div>
       <a class="source" href="https://github.com/bootsphotography1-beep/drift-browser">Read the source on GitHub</a>
-    </div>
-  </div>
-  <div class="floe" data-touch>
-    <canvas class="print" data-print="sun" aria-hidden="true"></canvas>
-    <div class="tilt"><canvas class="sprite perch" data-sprite="floe" aria-hidden="true"></canvas><div class="window"><picture>
-      <source media="(prefers-color-scheme: dark)" type="image/avif" srcset="img/window-dark-720.avif 720w,img/window-dark-1280.avif 1280w,img/window-dark-2000.avif 2000w" sizes="(max-width: 820px) max(90vw, 600px), (max-width: 1344px) 90vw, 1200px">
-      <source media="(prefers-color-scheme: dark)" type="image/webp" srcset="img/window-dark-1280.webp">
-      <source type="image/avif" srcset="img/window-light-720.avif 720w,img/window-light-1280.avif 1280w,img/window-light-2000.avif 2000w" sizes="(max-width: 820px) max(90vw, 600px), (max-width: 1344px) 90vw, 1200px">
-      <img src="img/window-light-1280.webp" width="1280" height="800" fetchpriority="high" alt="The floe window: a list of tabs on the left, and a new tab that looks out on snowy mountains over a lake, with one search field.">
-    </picture></div></div>
-    <div class="water" aria-hidden="true"><svg viewBox="29 108 470 37" preserveAspectRatio="none" fill="currentColor"><path d="M329.0 144.1L323.0 144.1L320.0 142.8L317.0 143.4L316.0 141.9L315.0 142.0L314.0 144.0L313.0 144.2L302.0 143.6L299.0 142.1L297.0 143.5L286.0 143.3L282.0 141.6L277.0 142.3L267.0 141.3L265.0 140.3L263.0 140.7L259.0 139.1L256.0 139.7L251.0 139.4L243.0 137.0L239.0 137.4L237.0 136.5L213.0 132.2L211.0 131.0L207.1 131.0L205.0 130.0L202.0 130.3L191.0 127.4L176.0 125.3L169.0 123.1L164.0 123.4L153.0 120.7L151.0 121.3L127.0 117.8L118.0 117.5L115.0 116.5L107.0 117.0L101.0 116.7L98.0 115.8L85.0 116.4L82.0 115.6L79.0 116.5L73.0 115.9L62.0 117.1L59.0 116.4L57.0 117.2L47.0 118.0L42.0 117.6L32.0 119.5L29.4 119.0L31.0 118.0L46.0 114.6L58.0 113.6L65.0 111.6L73.0 111.5L85.0 109.6L90.0 110.0L101.0 108.9L103.0 109.4L120.0 109.5L122.0 108.9L131.0 110.1L134.0 109.7L148.0 110.6L150.0 111.3L158.0 111.6L160.0 112.4L175.0 113.6L177.0 114.3L216.0 119.6L222.0 121.2L248.0 124.6L261.0 127.4L268.0 127.6L270.0 128.5L276.0 128.5L290.0 130.9L297.0 130.5L300.0 131.2L303.0 130.9L306.0 131.9L317.0 131.7L324.0 132.8L332.0 131.8L342.0 132.4L349.0 131.3L355.0 131.6L365.0 129.8L368.0 130.3L373.0 129.2L378.0 129.3L391.0 126.8L392.2 127.0L393.0 128.4L394.0 128.4L397.0 127.7L401.0 125.5L406.0 124.4L407.0 124.3L409.0 125.9L411.0 124.9L413.2 125.0L414.6 123.0L416.0 122.5L419.0 123.0L421.0 121.7L423.0 121.6L426.0 123.3L427.0 122.5L431.0 122.5L431.5 121.0L433.0 120.1L439.0 119.2L443.0 119.3L444.0 118.6L445.1 119.0L444.3 121.0L443.0 120.5L438.0 122.6L436.0 123.9L436.3 125.0L437.0 125.9L438.0 125.8L442.0 124.9L446.0 123.1L447.0 124.0L445.5 126.0L443.0 127.5L440.0 126.6L438.0 127.7L436.0 126.0L433.8 126.0L433.0 124.5L431.0 125.9L428.0 124.8L424.0 126.4L413.0 128.0L409.7 130.0L410.0 131.1L413.0 130.5L414.0 131.0L413.0 132.7L410.0 133.8L408.0 133.4L405.0 134.9L403.7 134.0L407.6 132.0L407.9 131.0L407.2 130.0L404.0 130.4L398.0 133.1L396.0 132.3L394.0 132.6L393.2 133.0L394.0 134.1L396.1 135.0L396.2 136.0L395.0 136.4L392.0 135.4L389.0 137.3L387.0 137.1L386.6 136.0L387.3 135.0L388.0 134.1L389.0 134.4L390.1 133.0L389.0 132.4L384.0 134.1L382.8 136.0L384.2 137.0L383.0 138.3L378.0 138.5L371.0 140.3L370.0 140.0L369.7 139.0L372.1 137.0L372.1 136.0L371.0 135.4L369.5 136.0L368.0 138.0L366.4 138.0L365.8 140.0L364.0 141.2L356.0 141.8L354.0 140.4L346.0 143.1L341.0 143.5L339.0 143.4L336.0 141.6L334.8 142.0L335.0 143.0L334.0 143.5L332.0 142.5ZM485.0 116.3L481.0 116.3L480.7 115.0L484.0 113.5L486.0 113.7L487.7 115.0ZM473.0 117.1L471.4 117.0L472.0 114.7L476.0 115.4L478.3 115.0L478.0 116.2ZM449.0 121.4L447.2 119.0L447.7 118.0L450.0 117.9L451.0 118.7L453.0 117.5L455.0 118.3L457.0 116.8L461.0 115.7L466.6 117.0L467.6 118.0L464.0 119.4L462.0 119.0L460.0 117.6L457.0 119.6L451.0 120.3ZM496.0 118.4L494.0 118.9L492.5 118.0L495.0 116.8L498.5 117.0L498.0 117.7L497.0 117.1ZM432.0 129.0L429.0 128.9L428.6 128.0L431.0 126.1L432.0 126.1L433.0 128.0ZM425.0 131.1L422.3 131.0L422.3 130.0L425.0 129.1L425.8 130.0Z"/></svg></div>
-  </div>
-  <canvas id="sea" aria-hidden="true"></canvas>
-</section>
-
-<section id="features" class="wrap later">
-  <div class="cells">
-    <div class="first" data-touch>
-      <canvas class="sprite" data-sprite="tabs" aria-hidden="true"></canvas>
+    </section>
+    <section class="beat later" id="features" data-scene="split">
       <h2><b>Two pages,</b> <span>side by side</span></h2>
       <p>Drag a tab onto a page to see both. Split View holds up to four, and the tabs of a split stay together in the list. Close one and the others take its place.</p>
+      <div class="frame" role="img" aria-label="Split View in floe: an article about sea ice next to a tide table."></div>
+    </section>
+    <section class="beat later" data-scene="saved">
+      <h2><b>Saved tabs</b> <span>keep their place</span></h2>
+      <p>Move a tab to Saved and it gets a row of its own above the line. Close it and the page unloads, but the row stays. Hidden tabs go to sleep after a while and reload when you come back to them.</p>
+      <div class="frame" role="img" aria-label="The sidebar in floe: pinned tabs on top, then a Saved section with two rows and a thin line under it, then the open tabs."></div>
+    </section>
+    <section class="beat later" data-scene="boxes">
+      <h2><b>Work and home,</b> <span>kept apart</span></h2>
+      <p>Each container has its own tabs, pins and sign-ins. Group tabs in folders and pin the ones you return to. They are still there after a restart.</p>
+      <div class="frame" role="img" aria-label="The Work container in floe at dusk, with its own pinned tab and a folder named Shop."></div>
+    </section>
+    <section class="beat later" id="day" data-scene="hours">
+      <h2><b>A new tab</b> <span>that knows what time it is</span></h2>
+      <p>Pick one of four places, and its light follows the day. This one goes from dawn to night once, then stops at the hour it is where you are.</p>
+      <div class="frame" role="img" aria-label="A new tab in floe that looks out on a mountain behind cherry blossom, in the light of the hour."></div>
+    </section>
+    <section class="beat later" id="speed" data-scene="quick">
+      <h2><span>Open in about</span> <b>a third of a second</b></h2>
+      <p>That is from a cold launch on a Mac to the first key you can press. Then press ⌘K or Ctrl K to find a command, an open tab or a page you have visited.</p>
+      <dl class="bars" id="bars">
+        <dt class="now">floe</dt><dd><i style="--ms:351"></i><span>351 ms</span></dd>
+        <dt>Chrome</dt><dd><i style="--ms:400"></i><span>about 400 ms</span></dd>
+        <dt>Older floe</dt><dd><i style="--ms:481"></i><span>481 ms</span></dd>
+      </dl>
+      <p class="fine">Medians of six runs on a MacBook Air that was in use, December 2026, development builds. Single runs of floe and Chrome overlap, so read that gap as a small one.</p>
+      <details>
+        <summary>More measurements</summary>
+        <dl class="facts">
+          <dt>Warm launch on the same Mac</dt><dd>372 ms<span>Chrome about 395, older floe 474</span></dd>
+          <dt>Address bar suggestions on Windows, 95 of 100 within</dt><dd>4.1 ms<span>was 5.3 ms</span></dd>
+          <dt>Processor use of a minimized window on Windows, with an animated page open</dt><dd>0%<span>was 22 to 39% of one core</span></dd>
+          <dt>Longest frame while a new tab opens on Windows</dt><dd>under 77 ms</dd>
+          <dt>Frames dropped while folding 1,000 tabs on a Mac</dt><dd>under 2%<span>was 65%</span></dd>
+        </dl>
+        <p class="fine">Your computer will give other numbers.</p>
+      </details>
+      <div class="frame" role="img" aria-label="The search in floe at night: the word tide finds an open tab named Tide tables."></div>
+    </section>
+    <section class="beat later" data-scene="bring">
+      <h2><b>Bring your things,</b> <span>leave the ads</span></h2>
+      <p>Import bookmarks and history from Chrome, Safari, Arc, Firefox, Edge and others. floe blocks common third-party ads and trackers, and you can pause that for any site. If a sign-in needs a passkey on a Mac, floe helps you finish it in Safari.</p>
+      <div class="frame" role="img" aria-label="A sign-in page in floe. A note over the address field says that floe can’t use passkeys on a Mac yet and offers to sign in with Safari."></div>
+    </section>
+  </div>
+</div>
+
+<section id="privacy" class="vault">
+  <canvas class="print" data-print="wood" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div class="top">
+      <div><h2><b>How we protect</b> <span>your data</span></h2></div>
+      <canvas class="sprite" data-sprite="lock" aria-hidden="true"></canvas>
     </div>
-    <div class="wide show"><canvas class="field" data-field="deep" aria-hidden="true"></canvas><div class="desk"><div class="shot"><picture>
-      <source media="(prefers-color-scheme: dark)" type="image/avif" srcset="img/split-dark-720.avif 720w,img/split-dark-1280.avif 1280w,img/split-dark-2000.avif 2000w" sizes="(max-width: 820px) 90vw, (max-width: 1344px) 57vw, 760px">
-      <source media="(prefers-color-scheme: dark)" type="image/webp" srcset="img/split-dark-1280.webp">
-      <source type="image/avif" srcset="img/split-light-720.avif 720w,img/split-light-1280.avif 1280w,img/split-light-2000.avif 2000w" sizes="(max-width: 820px) 90vw, (max-width: 1344px) 57vw, 760px">
-      <img src="img/split-light-1280.webp" width="1280" height="720" loading="lazy" alt="Split View in floe: an article about sea ice next to a tide table, with pinned tabs and a folder in the sidebar.">
-    </picture></div></div></div>
-    <div><canvas class="field" data-field="apart" aria-hidden="true"></canvas><h3>Containers</h3><p>Keep work and personal apart. Each container has its own tabs, pins and sign-ins.</p></div>
-    <div><canvas class="field" data-field="folder" aria-hidden="true"></canvas><h3>Folders and pins</h3><p>Group tabs in folders and pin the ones you return to. They are still there after a restart.</p></div>
-    <div><canvas class="field" data-field="search" aria-hidden="true"></canvas><h3>One place to search</h3><p>Press ⌘K or Ctrl K to find a command, an open tab or a page you have visited.</p></div>
-    <div><canvas class="field" data-field="sleep" aria-hidden="true"></canvas><h3>Tabs that sleep</h3><p>Hidden tabs unload after a while and reload when you come back to them.</p></div>
-    <div><canvas class="field" data-field="block" aria-hidden="true"></canvas><h3>Blocker built in</h3><p>floe blocks common third-party ads and trackers. You can pause it for any site.</p></div>
-    <div><canvas class="field" data-field="bring" aria-hidden="true"></canvas><h3>Bring your things</h3><p>Import bookmarks and history from Chrome, Safari, Arc, Firefox, Edge and others.</p></div>
+    <div class="cells">
+      <div><canvas class="field" data-field="scramble" aria-hidden="true"></canvas><h3>Encrypted on your device</h3><p>floe encrypts the browsing data it keeps, such as your history, open tabs, pins and settings.</p></div>
+      <div><canvas class="field" data-field="key" aria-hidden="true"></canvas><h3>Keys in your system’s keychain</h3><p>The keys are stored in the macOS Keychain or in Windows Credential Manager.</p></div>
+      <div><canvas class="field" data-field="open" aria-hidden="true"></canvas><h3>What this does not cover</h3><p>Cookies and caches belong to the web engine, and downloads are ordinary files. Turn on FileVault or BitLocker for those. No outside auditor has reviewed floe yet.</p></div>
+    </div>
+    <p class="note"><a href="https://github.com/bootsphotography1-beep/drift-browser/blob/staging/docs/security.md">Read the full security page</a>, or report a problem in private to <a href="mailto:bootsphotography1@gmail.com?subject=%5Bfloe%20security%5D%20">bootsphotography1@gmail.com</a> with [floe security] in the subject.</p>
   </div>
 </section>
 
-<section id="day" class="wrap later">
-  <canvas class="print" data-print="peak" aria-hidden="true"></canvas>
-  <div class="intro">
-    <h2><b>A new tab</b> <span>that knows what time it is</span></h2>
-    <p>Pick one of four places, and its light follows the day. Move the sun to look ahead.</p>
+<section id="try" class="wrap later">
+  <div class="intro" data-touch>
+    <div><h2><b>Try it</b> <span>right here</span></h2>
+    <p>Switch tabs, keep one, type in the address field, move the sun. The sites are made up, and nothing you type leaves this page.</p></div>
+    <canvas class="sprite" data-sprite="tabs" aria-hidden="true"></canvas>
+    <div class="acts"><button class="push" id="pinit" type="button">Pin tab</button><button class="push" id="saveit" type="button">Move to Saved</button></div>
   </div>
   <div class="day">
-    <div class="stage" id="stage"><div class="view" id="view" role="img" aria-label="A new tab in floe"><noscript><img src="img/sakura-day-1600.avif" alt=""></noscript></div>
-      <div class="load" id="load" role="status"><div><canvas class="sprite" aria-hidden="true"></canvas><div class="say"><p><i></i><i></i><i></i><i></i><i></i></p><span>Loading the scene</span></div></div></div>
-      <button class="look" id="look" type="button"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="tl" d="M2.5 7V2.5H7"/><path class="br" d="M15.5 11v4.5H11"/></svg><span><b>Look closer</b><b aria-hidden="true">Step back</b></span></button>
-    </div>
+    <div class="frame" id="demo" role="group" aria-label="A small floe to try"><div class="window big"></div></div>
     <form class="set" id="set">
       <fieldset aria-label="Place">
         <label><input type="radio" name="place" value="sakura" checked><span>Sakura</span></label>
@@ -384,56 +611,16 @@ footer p{margin-top:12px;max-width:62em}
       </fieldset>
       <div class="sun"><canvas id="rail" aria-hidden="true"></canvas><input type="range" id="time" min="345" max="1365" step="15" value="750" aria-label="Time of day"></div>
       <output id="clock" for="time">12:30 PM</output>
+      <button class="flip" id="flip" type="button" aria-pressed="false" aria-label="Dark window"><svg class="day-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 12C17 14.7614 14.7614 17 12 17C9.23858 17 7 14.7614 7 12C7 9.23858 9.23858 7 12 7C14.7614 7 17 9.23858 17 12Z"/><path d="M12 2V3.5M12 20.5V22M19.0708 19.0713L18.0101 18.0106M5.98926 5.98926L4.9286 4.9286M22 12H20.5M3.5 12H2M19.0713 4.92871L18.0106 5.98937M5.98975 18.0107L4.92909 19.0714"/></svg><svg class="night-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.5 14.0784C20.3003 14.7189 18.9301 15.0821 17.4751 15.0821C12.7491 15.0821 8.91792 11.2509 8.91792 6.52485C8.91792 5.06986 9.28105 3.69968 9.92163 2.5C5.66765 3.49698 2.5 7.31513 2.5 11.8731C2.5 17.1899 6.8101 21.5 12.1269 21.5C16.6849 21.5 20.503 18.3324 21.5 14.0784Z"/></svg></button>
     </form>
   </div>
 </section>
 
-<section id="speed" class="wrap later">
-  <canvas class="print" data-print="ice" aria-hidden="true"></canvas>
-  <div class="intro">
-    <h2><span>Open in about</span> <b>a third of a second</b></h2>
-    <p>Time from launch to the first key you can press, on a Mac. The bars fill in real time, and each mark is 10 ms.</p>
-  </div>
-  <div class="cells" id="bars">
-    <div class="half"><h3>Cold launch</h3><dl class="bars">
-      <dt class="now">floe</dt><dd><i style="--ms:351"></i><span>351 ms</span></dd>
-      <dt>Chrome</dt><dd><i style="--ms:400"></i><span>about 400 ms</span></dd>
-      <dt>Older floe</dt><dd><i style="--ms:481"></i><span>481 ms</span></dd>
-    </dl></div>
-    <div class="half"><h3>Warm launch</h3><dl class="bars">
-      <dt class="now">floe</dt><dd><i style="--ms:372"></i><span>372 ms</span></dd>
-      <dt>Chrome</dt><dd><i style="--ms:395"></i><span>about 395 ms</span></dd>
-      <dt>Older floe</dt><dd><i style="--ms:474"></i><span>474 ms</span></dd>
-    </dl></div>
-  </div>
-  <button class="again" id="again" type="button" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 5.2A5.8 5.8 0 1 1 2.2 8"/><path d="M2.6 2.4v3.1h3.1"/></svg>Play again</button>
-  <dl class="cells more">
-    <div class="four"><dt>Address bar suggestions on Windows, 95 of 100 within</dt><dd>4.1 ms <span>was 5.3 ms</span></dd><dd class="strip" style="--now:68.3%;--was:88.3%" aria-hidden="true"></dd></div>
-    <div class="four"><dt>Processor use of a minimized window on Windows, with an animated page open</dt><dd>0% <span>was 22 to 39% of one core</span></dd><dd class="strip" style="--now:0%;--was:39%" aria-hidden="true"></dd></div>
-    <div class="four"><dt>Longest frame while a new tab opens on Windows</dt><dd>under 77 ms<span></span></dd><dd class="strip" style="--now:77%;--was:77%" aria-hidden="true"></dd></div>
-    <div class="four"><dt>Frames dropped while folding 1,000 tabs on a Mac</dt><dd>under 2% <span>was 65%</span></dd><dd class="strip" style="--now:2%;--was:65%" aria-hidden="true"></dd></div>
-  </dl>
-  <p class="note soft">Measured in December 2026 on development builds. Launch times are medians of six runs on a MacBook Air that was in use. Single runs of floe and Chrome overlap, so read that gap as a small one. Your computer will give other numbers.</p>
-</section>
-
-<section id="privacy" class="wrap later">
-  <canvas class="print" data-print="wood" aria-hidden="true"></canvas>
-  <div class="intro">
-    <h2><b>How we protect</b> <span>your data</span></h2>
-    <canvas class="sprite" data-sprite="lock" aria-hidden="true"></canvas>
-  </div>
+<section class="wrap end later">
+  <canvas class="print" data-print="peak" aria-hidden="true"></canvas>
   <div class="cells">
-    <div><canvas class="field" data-field="scramble" aria-hidden="true"></canvas><h3>Encrypted on your device</h3><p>floe encrypts the browsing data it keeps, such as your history, open tabs, pins and settings.</p></div>
-    <div><canvas class="field" data-field="key" aria-hidden="true"></canvas><h3>Keys in your system’s keychain</h3><p>The keys are stored in the macOS Keychain or in Windows Credential Manager.</p></div>
-    <div><canvas class="field" data-field="open" aria-hidden="true"></canvas><h3>What this does not cover</h3><p>Cookies and caches belong to the web engine, and downloads are ordinary files. Turn on FileVault or BitLocker for those. No outside auditor has reviewed floe yet.</p></div>
-  </div>
-  <p class="note"><a href="https://github.com/bootsphotography1-beep/drift-browser/blob/staging/docs/security.md">Read the full security page</a>, or report a problem in private to <a href="mailto:bootsphotography1@gmail.com?subject=%5Bfloe%20security%5D%20">bootsphotography1@gmail.com</a> with [floe security] in the subject.</p>
-</section>
-
-<section class="wrap end">
-  <div class="cells">
-    <h2 class="wide shape" id="shape"><span>Still taking shape</span></h2>
-    <div class="still">
+    <h2 class="shape" id="shape"><span>Still taking shape</span></h2>
+    <div class="last">
       <p>floe 0.2 is a development build. Downloads will appear here when it is ready. Until then you can <a href="https://github.com/bootsphotography1-beep/drift-browser#run">build it yourself</a>.</p>
       <div class="get"><div class="soon"><button type="button" disabled>Download for Mac<small>Coming soon<i></i><i></i><i></i></small></button></div><div class="soon"><button type="button" disabled>Download for Windows<small>Coming soon<i></i><i></i><i></i></small></button></div></div>
     </div>
@@ -442,9 +629,9 @@ footer p{margin-top:12px;max-width:62em}
 </main>
 <footer class="wrap">
   <div><a href="https://github.com/bootsphotography1-beep/drift-browser">Source code</a><a href="https://github.com/bootsphotography1-beep/drift-browser/blob/staging/LICENSE">MIT license</a><a href="https://github.com/bootsphotography1-beep/drift-browser/blob/staging/THIRD-PARTY-NOTICES.md">Third-party notices</a><a href="https://github.com/bootsphotography1-beep/drift-browser/blob/staging/SECURITY.md">Security policy</a></div>
-  <p>This page sets no cookies and has no analytics. Mac, Safari and FileVault are trademarks of Apple. Windows and BitLocker are trademarks of Microsoft. Chrome is a trademark of Google.</p>
+  <p>This page sets no cookies and has no analytics. It only notes in your browser that you have seen the opening. Mac, Safari and FileVault are trademarks of Apple. Windows and BitLocker are trademarks of Microsoft. Chrome is a trademark of Google.</p>
   <canvas id="name" aria-hidden="true"></canvas>
 </footer>
-<script src="site.js" defer></script>
+<script type="module" src="site.js"></script>
 </body>
 </html>
