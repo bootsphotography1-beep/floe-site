@@ -72,6 +72,7 @@ const later = [...document.querySelectorAll(".later")], hurry = () => { for (con
 if (location.hash) hurry();
 for (const kind of ["scroll", "click", "keydown"]) addEventListener(kind, hurry, { once: true, capture: true, passive: true });
 
+const scroll = () => import("./scroll.js");
 const prints = () => import("./prints.js").then((m) => { m.default(still); return m; });
 
 /* ---------- the story ---------- */
@@ -317,7 +318,9 @@ if (!still) {
 }
 
 // The last picture is painted before anybody gets there, and drifts only while it is seen.
-once($("art"), "1200px", () => sunset($("art")));
+once($("art"), "1200px", () => { const set = sunset($("art")); if (!still) scroll().then(({ follow }) => follow($("end"), (r, h) => (h - r.top) / r.height, set)); });
 new IntersectionObserver((s) => $("art").classList.toggle("on", s.at(-1).isIntersecting)).observe($("art"));
 
 below(() => import("./marks.js").then((m) => m.default(still)));
+// What follows the scroll: mist before the lock, the circle around it, and petals under the window.
+below(() => scroll().then((m) => m.default(still, once)));

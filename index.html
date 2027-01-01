@@ -86,7 +86,7 @@ nav a:focus-visible::after{transform:none;transform-origin:0 50%}
 @media(hover:hover) and (pointer:fine){nav a:hover::after{transform:none;transform-origin:0 50%}}
 
 /* The story: the text goes by on the left, and one window floats on the right. */
-.story{--g:clamp(36px,4.6vw,72px);position:relative;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);column-gap:var(--g);padding-bottom:128px}
+.story{--g:clamp(36px,4.6vw,72px);position:relative;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);column-gap:var(--g);padding-bottom:184px}
 .beat{color:var(--ink);padding-block:clamp(84px,7.8vw,112px)}
 .boundary{position:absolute;left:0;top:-12px;width:100%;height:27px;pointer-events:none;image-rendering:pixelated}
 .beat p{margin-top:12px;max-width:33em}
@@ -129,6 +129,13 @@ nav a:focus-visible::after{transform:none;transform-origin:0 50%}
 .sprite:not([data-on]){visibility:hidden}
 .ribbon{position:absolute;z-index:-1;top:-36px;left:50%;width:100vw;height:72px;margin-left:-50vw;pointer-events:none}
 
+/* Mist where the story ends. It stands on the paper over the forest, under the last words. */
+.kasumi{position:absolute;z-index:-1;left:50%;bottom:172px;width:100vw;height:72px;margin-left:-50vw;pointer-events:none}
+.kasumi canvas{position:absolute;image-rendering:pixelated}
+.kasumi canvas:nth-child(1){left:5%;top:0;width:44%;height:21px}
+.kasumi canvas:nth-child(2){left:24%;top:24px;width:56%;height:24px}
+.kasumi canvas:nth-child(3){left:11%;top:51px;width:38%;height:21px}
+
 /* Every mark of a bar is 10 ms. */
 .bars{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px 18px;align-items:center;margin-top:30px;font-size:16px}
 .bars dt{color:var(--muted)}
@@ -157,6 +164,12 @@ summary::before{content:"";width:12px;height:2px;background:var(--wave);transiti
 .vault h2{font-size:clamp(38px,4.8vw,70px);line-height:1.02;letter-spacing:-.045em}
 .vault .top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:24px}
 .vault .sprite{height:clamp(230px,24vw,330px)}
+/* Loose dots that close into one stroke around the lock. */
+.seal{position:relative}
+.seal .sprite{position:relative}
+/* What is drawn or moved with the scroll has a layer of its own. Measured on a slowed phone, frames took up to twice as long without. */
+.enso,.petals canvas,.kasumi canvas,.art canvas:nth-child(-n+4){will-change:transform}
+.enso{position:absolute;pointer-events:none;image-rendering:pixelated}
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px clamp(28px,4vw,64px);margin-top:clamp(24px,2.8vw,40px)}
 .three p{margin-top:8px;color:var(--muted);max-width:25em}
 .links{display:flex;flex-wrap:wrap;gap:0 26px;margin-top:clamp(36px,4vw,56px);font-size:15px}
@@ -167,7 +180,10 @@ summary::before{content:"";width:12px;height:2px;background:var(--wave);transiti
 .links details p{padding-bottom:8px;max-width:44em;color:var(--muted)}
 
 /* The one to try. */
-#try{padding-block:clamp(64px,6vw,88px)}
+#try{padding-block:clamp(64px,6vw,88px) 132px}
+/* Petals come to rest in the empty paper under the window and its controls. */
+.petals{position:absolute;inset:auto 0 0;height:126px;pointer-events:none}
+.petals canvas{position:absolute;image-rendering:pixelated}
 .intro{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px clamp(24px,4vw,64px);align-items:end}
 .acts{display:flex;gap:26px}
 .push{min-height:44px;padding:0;font-size:16px;font-weight:500;border:0;background:none;color:var(--accent);text-decoration:underline 1px color-mix(in srgb,currentColor 40%,transparent);text-underline-offset:.32em;cursor:pointer;white-space:nowrap;transition:transform 140ms var(--s)}
@@ -399,9 +415,9 @@ footer .get>:first-child{margin-left:0}
   /* The tide of the last picture: 24 seconds, and back where it began. It rests while nobody looks. */
   .art canvas{animation:24s var(--s) infinite paused}
   .art.on canvas{animation-play-state:running}
-  .art canvas:nth-child(2){animation-name:adrift}
-  .art canvas:nth-child(3){animation-name:middle}
-  .art canvas:nth-child(4){animation-name:front}
+  .art canvas:nth-child(5){animation-name:adrift}
+  .art canvas:nth-child(6){animation-name:middle}
+  .art canvas:nth-child(7){animation-name:front}
 }
 @keyframes adrift{33.333%{transform:translate(12px,-4px)}66.667%{transform:translate(-12px,-2px)}}
 @keyframes middle{33.333%,66.667%{transform:translate(-16px,0)}}
@@ -418,7 +434,7 @@ footer .get>:first-child{margin-left:0}
 @media(max-width:1180px){.set{grid-template-columns:minmax(0,1fr) 5em auto}.set fieldset{grid-column:1/-1;justify-self:start}}
 @media(max-width:999px){
   h2{font-size:clamp(28px,4.6vw,40px)}
-  .story{display:flex;flex-direction:column;padding-bottom:108px}
+  .story{display:flex;flex-direction:column;padding-bottom:232px}
   /* Soft shadows, and rings of shadow around something you can see through, are slow to start on a phone. */
   .window{box-shadow:none;outline:1px solid color-mix(in srgb,var(--ink) 16%,var(--canvas))}
   .fl:not(.live) :is(.it.on,.ask,.field,.it.group,.it.tile .go){box-shadow:none;outline:1px solid var(--f-line)}
@@ -483,7 +499,7 @@ footer .get>:first-child{margin-left:0}
   .tide{left:3px}
   .build{font-size:13px}.build a{margin-left:6px}
   .vault .top{grid-template-columns:minmax(0,1fr)}
-  .vault .sprite{height:150px;order:-1}
+  .vault .sprite{height:150px}.seal{order:-1;margin-block:6px 14px}
 }
 /* The smallest phones need a line more under the picture. */
 @media(max-width:379px){
@@ -568,6 +584,7 @@ footer .get>:first-child{margin-left:0}
       <div class="frame" role="img" aria-label="Settings in floe: bookmarks and history ready to import, then the ad and tracker blocker, turned on."></div>
     </section>
   </div>
+  <div class="kasumi" id="kasumi" aria-hidden="true"><canvas></canvas><canvas></canvas><canvas></canvas></div>
 </div>
 
 <section id="privacy" class="vault">
@@ -575,7 +592,7 @@ footer .get>:first-child{margin-left:0}
   <div class="wrap">
     <div class="top">
       <div><h2>How we protect your data</h2></div>
-      <canvas class="sprite" data-sprite="lock" aria-hidden="true"></canvas>
+      <div class="seal" id="seal"><canvas class="enso" aria-hidden="true"></canvas><canvas class="sprite" data-sprite="lock" aria-hidden="true"></canvas></div>
     </div>
     <div class="three">
       <div><h3>Encrypted on your device</h3><p>floe’s own saved tabs, pins, settings and history files.</p></div>
@@ -605,11 +622,12 @@ footer .get>:first-child{margin-left:0}
       <button class="flip" id="flip" type="button" aria-pressed="false" aria-label="Dark window"><svg class="day-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 12C17 14.7614 14.7614 17 12 17C9.23858 17 7 14.7614 7 12C7 9.23858 9.23858 7 12 7C14.7614 7 17 9.23858 17 12Z"/><path d="M12 2V3.5M12 20.5V22M19.0708 19.0713L18.0101 18.0106M5.98926 5.98926L4.9286 4.9286M22 12H20.5M3.5 12H2M19.0713 4.92871L18.0106 5.98937M5.98975 18.0107L4.92909 19.0714"/></svg><svg class="night-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.5 14.0784C20.3003 14.7189 18.9301 15.0821 17.4751 15.0821C12.7491 15.0821 8.91792 11.2509 8.91792 6.52485C8.91792 5.06986 9.28105 3.69968 9.92163 2.5C5.66765 3.49698 2.5 7.31513 2.5 11.8731C2.5 17.1899 6.8101 21.5 12.1269 21.5C16.6849 21.5 20.503 18.3324 21.5 14.0784Z"/></svg></button>
     </form>
   </div>
+  <div class="petals" id="petals" aria-hidden="true"></div>
 </section>
 
 </main>
 <footer id="end">
-  <div class="art" id="art" role="img" aria-label="The word floe rising from patterned waves, beneath a setting sun bearing the floe mark."><canvas></canvas><canvas></canvas><canvas></canvas><canvas></canvas></div>
+  <div class="art" id="art" role="img" aria-label="The word floe rising from patterned waves, beneath a setting sun bearing the floe mark."><canvas></canvas><canvas></canvas><canvas></canvas><canvas></canvas><canvas></canvas><canvas></canvas><canvas></canvas></div>
   <div class="last">
     <p class="get"><a href="https://github.com/bootsphotography1-beep/drift-browser/releases/latest/download/floe-0.1.0-macOS.dmg">Download for Mac</a><span class="win">Windows coming soon</span></p>
     <!-- What the Mac build needs, and its version. This line is the only place that says so. The file name in the two download links carries the version too. -->

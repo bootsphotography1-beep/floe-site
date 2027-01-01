@@ -6,10 +6,11 @@ export const rgba = (hex) => (0xff000000 | ((hex & 255) << 16) | (hex & 0xff00) 
 const green = rgba(0x89bb68), blue = rgba(0x82c1ed), gold = rgba(0xf3d49b),
   mint = rgba(0xdbf1ca), teal = rgba(0x173840), sakura = rgba(0xdeb9bf),
   coral = rgba(0xcb7b64), apricot = rgba(0xf3be95), plum = rgba(0x6c4b6c);
-const tide = [teal, green, teal, blue, plum, coral, apricot, gold];
+export const tide = [teal, green, teal, blue, plum, coral, apricot, gold];
 const sky = [blue, mint, green, blue, sakura, apricot, coral];
+export const petal = [rgba(0xdd7d99), rgba(0xf2a9bd), sakura];
 const grove = [teal, green, teal, plum, coral];
-const mist = [blue, mint, green, blue, sakura, gold];
+export const mist = [blue, mint, green, blue, sakura, gold];
 const borders = [
   [mint, green, teal, blue, sakura], [blue, teal, green, mint, gold],
   [green, gold, apricot, coral, plum], [gold, sakura, plum, coral, apricot],
@@ -17,7 +18,7 @@ const borders = [
 ];
 const disc = [plum, coral, apricot, gold];
 
-function pick(inks, t, x, y) {
+export function pick(inks, t, x, y) {
   const pos = clamp(t) * (inks.length - 1), i = Math.floor(pos);
   // Transpose the screen for hue so sparse marks don't all get the same ink.
   return inks[i + (pos - i > BAYER[(x & 7) * 8 + ((y + 3) & 7)])];
@@ -47,7 +48,7 @@ export function colorPrint(name, tone, width, focus, line) {
 }
 
 // Small, transparent cell grids, rendered at their final size by CSS.
-function dots(canvas, w, h, paint) {
+export function dots(canvas, w, h, paint) {
   const cols = canvas.width = Math.ceil(w / CELL), rows = canvas.height = Math.ceil(h / CELL);
   const c = canvas.getContext("2d"), data = c.createImageData(cols, rows);
   const pixels = new Uint32Array(data.data.buffer);
