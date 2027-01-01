@@ -10,4 +10,5 @@ const CURVE = Float32Array.from({ length: 257 }, (_, i) => {
 export const ease = (x) => { x = clamp(x) * 256; const i = Math.min(255, Math.floor(x)); return CURVE[i] + (CURVE[i + 1] - CURVE[i]) * (x - i); };
 
 // The ordered pattern that every wash of ink on the page is made with.
+export const CELL = 3;
 export const BAYER = (() => { let m = [0]; for (let n = 1; n < 8; n *= 2) { const o = []; for (let y = 0; y < n * 2; y++) for (let x = 0; x < n * 2; x++) o.push(4 * m[(y % n) * n + (x % n)] + [0, 2, 3, 1][(y >= n) * 2 + (x >= n)]); m = o; } return Float32Array.from(m, (v) => (v + 0.5) / 64); })();

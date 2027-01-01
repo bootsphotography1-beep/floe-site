@@ -1,12 +1,13 @@
-import { BAYER, clamp } from "./pattern.js";
-// The two pictures the page begins and ends with: dawn, while it loads, and sunset, under everything.
-// The first is drawn by dawn.js in a worker, with what is in here. Both are worked out cell by cell, in twelve inks. Nothing is blended: where two inks meet they share an ordered pattern.
+import { BAYER, CELL, clamp } from "./pattern.js";
+// The two pictures the page begins and ends with: dawn, while it loads, and sunrise, under everything.
+// The first is drawn by dawn.js in a worker, with what is in here. Both are worked out cell by cell, in a small set of inks. Nothing is blended: where two inks meet they share an ordered pattern.
 const TAU = Math.PI * 2, mix = (a, b, t) => a + (b - a) * t,
   hash = (a, b = 0) => { let h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + 0x51ed27, 0xc2b2ae35); h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d); h = Math.imul(h ^ (h >>> 12), 0x297a2d39); return ((h ^ (h >>> 15)) >>> 0) / 4294967296; },
   noise = (x, k) => { const i = Math.floor(x), t = x - i; return mix(hash(i, k), hash(i + 1, k), t * t * (3 - 2 * t)); },
   ink = (hex) => (0xff000000 | ((hex & 255) << 16) | (hex & 0xff00) | (hex >> 16)) >>> 0;
-const PEACH = ink(0xe6c5c0), SAND = ink(0xeac8b9), PINK = ink(0xa1676f), CORAL = ink(0xcb7b64), MAUVE = ink(0xc5afc4), PLUM = ink(0x6c4b6c),
-  ICE = ink(0xd9e9e8), MIST = ink(0xc5e0e5), SEA = ink(0x7fa0a9), DUSK = ink(0x7485ba), TIDE = ink(0x6f9bf5), NAVY = ink(0x040f22), DEEP = ink(0x01081b);
+const GOLD = ink(0xf3d49b), LIGHT = ink(0xfff4d7), GREEN = ink(0x89bb68), MINT = ink(0xdbf1ca), BAMBOO = ink(0xc6e5ae),
+  ICE = ink(0xd9f7f7), MIST = ink(0xe6f7d9), SEA = ink(0x57a5a5), BLUE = ink(0x82c1ed), COAST = ink(0x397d97),
+  PINE = ink(0x346960), TEAL = ink(0x173840), DEEP = ink(0x0f2629), INK = ink(0x0b1c1e);
 export const CPU = { willReadFrequently: true };
 const rest = () => new Promise((go) => setTimeout(go));
 const pick = (x, y) => BAYER[(y & 7) * 8 + (x & 7)];
@@ -29,8 +30,8 @@ function stencil(w, h, draw) {
 }
 
 const SKY = {
-  dusk: [[0, NAVY], [0.2, NAVY], [0.46, PLUM], [0.72, PINK], [0.93, CORAL], [1, CORAL]],
-  dawn: [[0, NAVY], [0.1, NAVY], [0.42, DUSK], [0.7, MAUVE], [0.92, PEACH], [1, SAND]],
+  morning: [[0, BLUE], [0.27, BLUE], [0.62, ICE], [0.85, MINT], [1, GOLD]],
+  dawn: [[0, GREEN], [0.23, BAMBOO], [0.5, BLUE], [0.78, ICE], [1, GOLD]],
 };
 function sky(s, kind, line) {
   const stops = SKY[kind];
@@ -38,18 +39,17 @@ function sky(s, kind, line) {
     const v = y / line, i = Math.min(stops.length - 2, stops.findLastIndex(([at]) => at <= v)), way = (v - stops[i][0]) / (stops[i + 1][0] - stops[i][0]);
     for (let x = 0; x < s.w; x++) s.px[y * s.w + x] = stops[i + (way > pick(x, y))][1];
   }
-  // Stars, where it is still night, and long thin clouds.
-  for (let i = 0, n = s.w * 0.12; i < n; i++) s.dot(Math.floor(hash(i, 1) * s.w), Math.floor(hash(i, 2) * line * 0.4), kind === "dusk" ? MIST : PEACH);
+  // Long, thin clouds.
   for (const [u, v, long, high, k] of [[0.13, 0.4, 0.34, 9, 3], [0.88, 0.33, 0.3, 8, 5], [0.72, 0.62, 0.2, 5, 8]]) {
     const X = u * s.w, Y = v * line, L = long * s.w * 0.5;
     for (let y = -high; y <= high; y++) for (let x = Math.floor(X - L); x < X + L; x++) {
       const d = 1 - Math.abs(x - X) / L, much = d * (0.95 - Math.abs(y + (noise(x * 0.03, k) - 0.5) * 9) / high * 1.5);
-      if (much > pick(x, y + Math.round(Y)) && noise(x * 0.09 + y * 3.1, k + y) > 0.34) s.dot(x, y + Math.round(Y), kind === "dusk" ? MAUVE : ICE);
+      if (much > pick(x, y + Math.round(Y)) && noise(x * 0.09 + y * 3.1, k + y) > 0.34) s.dot(x, y + Math.round(Y), LIGHT);
     }
   }
 }
-function sun(s, X, Y, r, kind) {
-  const [body, low, band, glow] = kind === "dusk" ? [PEACH, SAND, CORAL, CORAL] : [ICE, PEACH, MAUVE, PEACH], far = r * 1.6;
+function sun(s, X, Y, r) {
+  const [body, low, band, glow] = [LIGHT, GOLD, MINT, GOLD], far = r * 1.6;
   for (let y = Math.max(0, Math.floor(Y - far)); y < Math.min(s.h, Y + far); y++) for (let x = Math.max(0, Math.floor(X - far)); x < Math.min(s.w, X + far); x++) {
     const d = Math.hypot(x + 0.5 - X, y + 0.5 - Y);
     if (d > r) { if (((far - d) / (far - r)) ** 1.5 * 0.62 > pick(x, y)) s.px[y * s.w + x] = glow; continue; }
@@ -83,9 +83,9 @@ function mark(paths, X, Y, w, cols, rows) {
 }
 const crest = (x, k, parts) => parts.reduce((sum, [long, high], i) => sum + (noise(x / long, k + i) - 0.5) * high, 0);
 function land(s, kind, line) {
-  const W = s.w, u = Math.max(0.55, Math.min(1, W / 480)), snow = kind === "dusk" ? [ICE, PEACH, MAUVE] : [ICE, MIST, DUSK];
+  const W = s.w, u = Math.max(0.55, Math.min(1, W / 480)), snow = [LIGHT, ICE, BLUE];
   // Snow far away, on one side, and dark hills in front of it.
-  const at = kind === "dusk" ? 0.21 : 0.8, half = W * (kind === "dusk" ? 0.2 : 0.24);
+  const at = kind === "morning" ? 0.21 : 0.8, half = W * (kind === "morning" ? 0.2 : 0.24);
   for (let x = Math.floor(W * at - half); x < W * at + half; x++) {
     const d = 1 - Math.abs(x - W * at) / half, top = line - Math.round((d ** 0.7 * 27 + crest(x, 31, [[26, 15], [9, 7], [4, 3]]) * d) * u);
     for (let y = Math.max(0, top); y < line; y++) {
@@ -94,23 +94,23 @@ function land(s, kind, line) {
     }
   }
   for (let x = 0; x < W; x++) {
-    const v = x / W, back = line - Math.round((5 + 12 * Math.exp(-(((v - (kind === "dusk" ? 0.76 : 0.16)) / 0.15) ** 2)) + crest(x, 51, [[60, 9], [18, 4]])) * u), front = line - Math.round((1 + crest(x, 61, [[80, 9], [24, 4]]) + 7 * Math.abs(v - 0.5)) * u);
-    for (let y = back; y < line + 6; y++) if (y >= 0) s.dot(x, y, y < front && 0.75 - (y - back) / (26 * u) > pick(x, y) ? PLUM : NAVY);
+    const v = x / W, back = line - Math.round((5 + 12 * Math.exp(-(((v - (kind === "morning" ? 0.76 : 0.16)) / 0.15) ** 2)) + crest(x, 51, [[60, 9], [18, 4]])) * u), front = line - Math.round((1 + crest(x, 61, [[80, 9], [24, 4]]) + 7 * Math.abs(v - 0.5)) * u);
+    for (let y = back; y < line + 6; y++) if (y >= 0) s.dot(x, y, y < front && 0.75 - (y - back) / (26 * u) > pick(x, y) ? PINE : TEAL);
   }
 }
 // Open water, in short strokes: lit under the sun, and further out in the signs that everything else on the page is drawn with.
 const SIGNS = ["00000/11111/00000/11111", "1/0/0/1", "0100/1010/0001", "0/0/0/1"].map((t) => t.split("/"));
-function sea(s, kind, line, X, r) {
-  for (let y = line; y < s.h; y++) for (let x = 0; x < s.w; x++) s.px[y * s.w + x] = NAVY;
+function sea(s, line, X, r) {
+  for (let y = line; y < s.h; y++) for (let x = 0; x < s.w; x++) s.px[y * s.w + x] = TEAL;
   for (let y = line + 4, j = 0; y < s.h; y += 3 + (j % 3), j++) {
     const deep = (y - line) / (s.h - line);
     if (j % 5 === 3) {
-      for (let x = Math.floor(hash(j, 7) * 9); x < s.w; x += 11) { const a = hash(x, j); if (a > 0.5 || noise(x * 0.02, j) < 0.42) continue; SIGNS[Math.floor(a * 8)].forEach((row, v) => [...row].forEach((on, i) => { if (+on) s.dot(x + i, y + v - 1, a > 0.25 ? DUSK : SEA); })); }
+      for (let x = Math.floor(hash(j, 7) * 9); x < s.w; x += 11) { const a = hash(x, j); if (a > 0.5 || noise(x * 0.02, j) < 0.42) continue; SIGNS[Math.floor(a * 8)].forEach((row, v) => [...row].forEach((on, i) => { if (+on) s.dot(x + i, y + v - 1, a > 0.25 ? BLUE : SEA); })); }
       continue;
     }
     for (let x = -Math.floor(hash(j, 3) * 14); x < s.w;) {
       const long = 3 + Math.floor(hash(x, j) * (4 + deep * 7)), lit = Math.exp(-(((x - X) / (r * (0.55 + deep * 1.1))) ** 2)), there = noise(x * 0.016, j * 3) + lit * 0.42;
-      if (there > 0.52) { const a = hash(x, j + 40), c = lit * 1.25 > a ? (kind === "dusk" ? (a > 0.3 ? PEACH : CORAL) : (a > 0.3 ? SAND : ICE)) : a > 0.55 ? DUSK : a > 0.3 ? TIDE : SEA; for (let i = 0; i < long; i++) s.dot(x + i, y, c); }
+      if (there > 0.52) { const a = hash(x, j + 40), c = lit * 1.25 > a ? (a > 0.3 ? GOLD : LIGHT) : a > 0.55 ? BLUE : a > 0.3 ? COAST : SEA; for (let i = 0; i < long; i++) s.dot(x + i, y, c); }
       x += long + 2 + Math.floor(hash(x, j + 9) * 5);
     }
   }
@@ -143,26 +143,25 @@ function wave(s, { y, high, long, k, edge, line, fill, R, off = 0, until = s.h, 
   }
 }
 
-/* ---------- the end: sunset, and the name in the water ---------- */
-const cellOf = (w) => { const ratio = devicePixelRatio || 1; return Math.round((w < 700 ? 2 : w > 2000 ? 4 : 3) * ratio) / ratio; };
-export function sunset(box) {
+/* ---------- the end: sunrise, and the name in the water ---------- */
+export function sunrise(box) {
   const [back, name, mid, near] = box.querySelectorAll("canvas");
   let was = 0;
   const draw = async () => {
-    const w = box.clientWidth, h = box.clientHeight, cell = cellOf(w), cols = Math.ceil(w / cell), rows = Math.ceil(h / cell);
+    const w = box.clientWidth, h = box.clientHeight, cell = CELL, cols = Math.ceil(w / cell), rows = Math.ceil(h / cell);
     if (!w || was === cols * 1e4 + rows) return;
     was = cols * 1e4 + rows;
     const line = Math.round(rows * 0.45), X = Math.round(cols / 2), r = Math.round(Math.min(rows * 0.215, cols * 0.27)), Y = Math.round(rows * 0.275), small = cols < 260, tide = Math.round(rows * (small ? 0.68 : 0.725)),
       put = (canvas, sheet, side = 0) => { sheet.show(canvas); canvas.style.width = `${sheet.w * cell}px`; canvas.style.height = `${sheet.h * cell}px`; canvas.style.left = `${side * -cell}px`; };
     // What stands still.
     const a = new Sheet(cols, rows);
-    sky(a, "dusk", line + 1); sun(a, X, Y, r, "dusk");
+    sky(a, "morning", line + 1); sun(a, X, Y, r);
     const logo = mark(outline(), X, Y - r * 0.26, r * 1.28, cols, rows);
-    for (let y = 0; y < line; y++) for (let x = 0; x < cols; x++) if (logo(x, y)) a.px[y * cols + x] = NAVY;
+    for (let y = 0; y < line; y++) for (let x = 0; x < cols; x++) if (logo(x, y)) a.px[y * cols + x] = INK;
     await rest();
-    sea(a, "dusk", line, X, r); land(a, "dusk", line);
-    raft(a, Math.round(cols * 0.075), Math.round(line * 1.09), Math.round(clamp(cols * 0.06, 9, 34)), [PEACH, MAUVE, PINK]);
-    raft(a, Math.round(cols * 0.91), Math.round(line * 1.07), Math.round(clamp(cols * 0.068, 10, 36)), [MIST, SEA, DUSK]);
+    sea(a, line, X, r); land(a, "morning", line);
+    raft(a, Math.round(cols * 0.075), Math.round(line * 1.09), Math.round(clamp(cols * 0.06, 9, 34)), [GOLD, MINT, GREEN]);
+    raft(a, Math.round(cols * 0.91), Math.round(line * 1.07), Math.round(clamp(cols * 0.068, 10, 36)), [MIST, SEA, BLUE]);
     // Its first rows come out of the page above it.
     for (let y = 0; y < 22; y++) for (let x = 0; x < cols; x++) if (y / 22 < pick(x, y)) a.px[y * cols + x] = 0;
     put(back, a);
@@ -176,22 +175,22 @@ export function sunset(box) {
     for (let y = Math.max(0, Math.floor(top) - 2); y < Math.min(rows, foot + thick + 3); y++) for (let x = 0; x < cols; x++) {
       if (word(x, y)) {
         const v = (y - top) / (foot - top), p = pick(x, y);
-        b.px[y * cols + x] = (y - tide + size * 0.16) / (size * 0.36) > p ? NAVY : (v - 0.05) * 1.6 > p ? PEACH : ICE;
-      } else for (let i = 1; i <= thick; i++) if (word(x - i, y - Math.round(i * 0.55))) { b.px[y * cols + x] = i <= thick * 0.45 ? PINK : PLUM; break; }
+        b.px[y * cols + x] = (y - tide + size * 0.16) / (size * 0.36) > p ? TEAL : (v - 0.05) * 1.6 > p ? GOLD : ICE;
+      } else for (let i = 1; i <= thick; i++) if (word(x - i, y - Math.round(i * 0.55))) { b.px[y * cols + x] = i <= thick * 0.45 ? GREEN : PINE; break; }
     }
     put(name, b);
     await rest();
     // The waves are wider than the page, for as far as they will go.
     const side = Math.ceil(30 / cell), W = cols + side * 2, R = cols < 260 ? 13 : 24, step = Math.round(rows * 0.052), long = Math.max(190, cols * 0.62), last = rows - Math.round((small ? 84 : 76) / cell), c = new Sheet(W, rows), d = new Sheet(W, rows);
-    wave(c, { y: tide, high: rows * 0.016, long, k: 0.6, edge: ICE, line: SEA, fill: NAVY, R });
-    wave(c, { y: tide + step, high: rows * 0.017, long: long * 1.12, k: 3.9, edge: MAUVE, line: DUSK, fill: DEEP, R, off: R * 0.5 });
+    wave(c, { y: tide, high: rows * 0.016, long, k: 0.6, edge: ICE, line: GREEN, fill: TEAL, R });
+    wave(c, { y: tide + step, high: rows * 0.017, long: long * 1.12, k: 3.9, edge: MINT, line: COAST, fill: DEEP, R, off: R * 0.5 });
     put(mid, c, side);
     await rest();
-    wave(d, { y: tide + step * 2, high: rows * 0.017, long: long * 0.94, k: 1.9, edge: PEACH, line: PINK, fill: NAVY, R, off: R * 0.2, open: tide + step * 2.4, until: last });
-    for (let y = last; y < rows; y++) d.px.fill(NAVY, y * W, (y + 1) * W);
+    wave(d, { y: tide + step * 2, high: rows * 0.017, long: long * 0.94, k: 1.9, edge: GOLD, line: SEA, fill: DEEP, R, off: R * 0.2, open: tide + step * 2.4, until: last });
+    for (let y = last; y < rows; y++) d.px.fill(DEEP, y * W, (y + 1) * W);
     put(near, d, side);
     box.dataset.on = "";
   };
   let wait; new ResizeObserver(() => { clearTimeout(wait); wait = setTimeout(draw, was ? 160 : 0); }).observe(box);
 }
-export { DEEP, DUSK, ICE, MAUVE, MIST, NAVY, PEACH, PINK, SEA, Sheet, cellOf, land, mark, noise, pick, raft, rest, sea, sky, sun, wave };
+export { DEEP, BLUE, ICE, MINT, MIST, TEAL, GOLD, GREEN, SEA, Sheet, land, mark, noise, pick, raft, rest, sea, sky, sun, wave };

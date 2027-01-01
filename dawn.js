@@ -1,5 +1,5 @@
 import { clamp, ease } from "./pattern.js";
-import { CPU, DEEP, DUSK, ICE, MAUVE, MIST, NAVY, PEACH, PINK, SEA, Sheet, land, mark, noise, pick, raft, rest, sea, sky, sun, wave } from "./art.js";
+import { CPU, DEEP, BLUE, ICE, MINT, MIST, TEAL, GOLD, GREEN, SEA, Sheet, land, mark, noise, pick, raft, rest, sea, sky, sun, wave } from "./art.js";
 // Dawn, the picture the page begins with. It is drawn in a worker: the first use of any canvas waits for the graphics card,
 // and neither the page that loads behind it nor somebody who scrolls should have to wait as well.
 // A browser that cannot do that runs the same thing on the page.
@@ -10,15 +10,15 @@ async function make({ C, H, cell: cell_ }) {
   if (!C || (C === cols && H === rows)) return;
   const mine = ++making, line = Math.round(H * 0.6), X = Math.round(C / 2), r = Math.round(Math.min(H * 0.235, C * 0.33)), Y = Math.round(line - r * 0.82), side = Math.ceil(30 / cell_), W = C + side * 2, R = C < 260 ? 14 : 24, long = Math.max(190, C * 0.62), step = Math.round(H * 0.085), tide = Math.round(H * 0.755),
     air = new Sheet(C, H), disc = new Sheet(C, line), low = new Sheet(C, H), mid = new Sheet(W, H), near = new Sheet(W, H), order = new Float32Array(C * H), far = Math.hypot(C / 2, H * 0.6),
-    wash = { edge: ICE, line: SEA, fill: NAVY, R, high: H * 0.018 };
+    wash = { edge: ICE, line: SEA, fill: TEAL, R, high: H * 0.018 };
   for (const go of [
-    () => sky(air, "dawn", line + 1), () => sun(disc, X, Y, r, "dawn"),
+    () => sky(air, "dawn", line + 1), () => sun(disc, X, Y, r),
     () => { const logo = mark(paths, X, Y - r * 0.24, r * 1.28, C, line); disc.ink = new Uint8Array(C * line); for (let y = 0; y < line; y++) for (let x = 0; x < C; x++) disc.ink[y * C + x] = logo(x, y); },
-    () => sea(low, "dawn", line, X, r),
-    () => { land(low, "dawn", line); raft(low, Math.round(C * 0.14), Math.round(line * 1.1), Math.round(clamp(C * 0.06, 9, 34)), [MIST, SEA, DUSK]); },
+    () => sea(low, line, X, r),
+    () => { land(low, "dawn", line); raft(low, Math.round(C * 0.14), Math.round(line * 1.1), Math.round(clamp(C * 0.06, 9, 34)), [MIST, SEA, BLUE]); },
     () => wave(mid, { ...wash, y: tide, long, k: 2.6 }),
-    () => wave(mid, { ...wash, y: tide + step, long: long * 1.12, k: 5.2, edge: MAUVE, line: DUSK, fill: DEEP, off: R * 0.5 }),
-    () => wave(near, { ...wash, y: tide + step * 2, long: long * 0.94, k: 0.4, edge: PEACH, line: PINK, off: R * 0.2 }),
+    () => wave(mid, { ...wash, y: tide + step, long: long * 1.12, k: 5.2, edge: MINT, line: BLUE, fill: DEEP, off: R * 0.5 }),
+    () => wave(near, { ...wash, y: tide + step * 2, long: long * 0.94, k: 0.4, edge: GOLD, line: GREEN, off: R * 0.2 }),
     // When each cell leaves: far from the sun first, and always in the order of the pattern. It arrives the other way round.
     () => {
       for (let y = 0; y < H; y++) { const drift = noise(y * 0.06, 91) * 4; for (let x = 0; x < C; x++) order[y * C + x] = 0.04 + 0.95 * (0.5 * pick(x, y) + 0.36 * (1 - Math.min(1, Math.sqrt((x - X) ** 2 + (y - Y) ** 2) / far)) + 0.14 * noise(x * 0.05 + drift, 90 + (y >> 4))); }
@@ -39,22 +39,22 @@ function put(t) {
     if (up) for (let y = 0, i = 0; y < line; y++) for (let x = 0, v = (y - rise) * cols; x < cols; x++, i++) {
       const lit = v >= 0 ? disc.px[v + x] : 0;
       // The mark is brushed on from left to right, as far as the page has come.
-      all[i] = low.px[i] || (lit ? (disc.ink[v + x] && x < end ? NAVY : lit) : air.px[i]);
+      all[i] = low.px[i] || (lit ? (disc.ink[v + x] && x < end ? TEAL : lit) : air.px[i]);
     }
     if (down_) for (let y = line, i = line * cols; y < rows; y++) for (let x = 0, v = y * W + side; x < cols; x++, i++) all[i] = near.px[v + clamp(x - front, -side, cols + side - 1)] || mid.px[v + clamp(x - middle, -side, cols + side - 1)] || low.px[i];
     const dot = (x, y, k) => { if (x >= 0 && x < cols && y >= 0 && y < rows) all[y * cols + x] = k; }, foot = Math.round(Y + r * 0.24) + rise, half = Math.round(r * 0.4);
-    if (ready < 1) { if (up && foot < line - 2) for (let x = -half; x < half; x++) for (let y = 0; y < 3; y++) if ((x + half) / (half * 2) < ready || !((x + y) & 3)) dot(X + x, foot + y, NAVY); }
+    if (ready < 1) { if (up && foot < line - 2) for (let x = -half; x < half; x++) for (let y = 0; y < 3; y++) if ((x + half) / (half * 2) < ready || !((x + y) & 3)) dot(X + x, foot + y, TEAL); }
     else if (down_) {
       // The way on.
       const y0 = rows - Math.round(40 / cell);
-      for (let y = -9; y < 12; y++) for (let x = -16; x <= 16; x++) if (Math.hypot(x / 1.5, y - 1) < 9.5) dot(X + x, y0 + y, NAVY);
+      for (let y = -9; y < 12; y++) for (let x = -16; x <= 16; x++) if (Math.hypot(x / 1.5, y - 1) < 9.5) dot(X + x, y0 + y, TEAL);
       for (let i = -6; i <= 6; i++) for (let y = 0; y < 2; y++) dot(X + i, y0 + bob + 5 - Math.abs(i) + y, ICE);
     }
     was = now;
   }
   const come = ready < 1 && !still ? 1 - Math.min(1, ready * 1.5) : 0, look = [now, come, gone].join();
   if (look === shown) return; shown = look;
-  const none = come && !gone ? NAVY : 0;
+  const none = come && !gone ? TEAL : 0;
   for (let i = 0; i < out.length; i++) { const o = order[i]; out[i] = o > gone && o > come ? all[i] : none; }
   c.putImageData(data, 0, 0);
 }

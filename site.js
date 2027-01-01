@@ -1,10 +1,14 @@
 import { browser, player, lightAt, SITES } from "./browser.js";
-import { cellOf, outline, sunset } from "./art.js";
+import { CELL } from "./pattern.js";
+import { morning } from "./morning.js";
+import { outline, sunrise } from "./art.js";
 import { BAYER, clock as ticks, phone } from "./clock.js";
 
 const $ = (id) => document.getElementById(id), root = document.documentElement,
   still = matchMedia("(prefers-reduced-motion: reduce)").matches, wide = matchMedia("(min-width: 1000px)"),
   S = "cubic-bezier(.65,0,.35,1)";
+
+morning($("page"));
 
 if (/Windows/.test(navigator.userAgentData?.platform ?? navigator.userAgent)) root.classList.add("on-windows");
 
@@ -42,7 +46,7 @@ function dawn(box, loaded) {
     addEventListener("scroll", ask, { passive: true });
     document.addEventListener("visibilitychange", () => { if (over) return; send({ off: document.hidden || was >= 1 }); if (late) wait(); });
     new ResizeObserver(() => {
-      const w = box.clientWidth, h = box.clientHeight, cell = cellOf(w), C = Math.ceil(w / cell), H = Math.ceil(h / cell); if (!w) return;
+      const w = box.clientWidth, h = box.clientHeight, cell = CELL, C = Math.ceil(w / cell), H = Math.ceil(h / cell); if (!w) return;
       canvas.style.width = `${C * cell}px`; canvas.style.height = `${H * cell}px`;
       send({ size: { C, H, cell } }); was = -1; ask();
     }).observe(box);
@@ -322,7 +326,7 @@ if (!still) {
 }
 
 // The last picture is painted before anybody gets there, and drifts only while it is seen.
-once($("art"), "1200px", () => sunset($("art")));
+once($("art"), "1200px", () => sunrise($("art")));
 new IntersectionObserver((s) => $("art").classList.toggle("on", s.at(-1).isIntersecting)).observe($("art"));
 
 below(() => import("./marks.js").then((m) => m.default(still)));

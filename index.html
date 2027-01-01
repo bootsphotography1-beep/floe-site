@@ -6,9 +6,8 @@
 <title>floe, a calm browser for Mac and Windows</title>
 <meta name="description" content="floe is a light, open source browser for Mac and Windows. It opens fast and encrypts floe’s own saved tabs, pins, settings and history files on your device.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'self' 'sha256-Ah/g+dcTUFGSWyGTxIiT5XAicuueYxUEaQ5tkIb0UL0='; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#FEF8EC" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#040F22" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#C6E5AE">
 <meta property="og:title" content="floe, a calm browser for Mac and Windows">
 <meta property="og:description" content="Light, open source and quick to open.">
 <meta property="og:type" content="website">
@@ -26,31 +25,26 @@
 <script>if(!location.hash)document.documentElement.classList.add("splash")</script>
 <style>
 @font-face{font-family:"Work Sans";font-weight:400 700;font-display:swap;src:url(fonts/work-sans.woff2) format("woff2")}
-/* What stands there until it has come takes the same room. */
-@font-face{font-family:Waiting;src:local("Arial"),local("Roboto");size-adjust:109%;ascent-override:85.3%;descent-override:22.3%;line-gap-override:0%}
-/* floe's own tokens: the Gunjō theme, its S-curve and its radii. */
+/* Bamboo morning. The browser itself can still switch to night. */
 :root{
-  color-scheme:light dark;
-  --canvas:light-dark(#FEF8EC,#040F22);--raised:light-dark(#FFFCF8,#111F36);--sunken:light-dark(#F1EADB,#01081B);
-  --ink:light-dark(#0D2B52,#E8EDF5);--muted:light-dark(#435A77,#ADB6C5);--second:light-dark(#6A82A6,#7E93B8);--control:light-dark(#708299,#6B7586);
-  --accent:light-dark(#072E9B,#90B7FF);--wave:light-dark(#1850B8,#6F9BF5);--line:light-dark(#0D2B521C,#E8EDF521);
-  --hover:light-dark(#0D2B520E,#E8EDF513);--edge:light-dark(#0D2B5226,#FFFFFF2E);--fall:light-dark(#10223947,#000000A6);
+  color-scheme:light;
+  --canvas:#E6F7D9;--raised:#F6FFF3;--sunken:#DBF1CA;
+  --ink:#0B1C1E;--muted:var(--ink);--second:var(--ink);--control:#346767;
+  --accent:var(--ink);--wave:#175867;--line:#17384036;
+  --hover:#17384012;--edge:#17384038;--fall:#0F262947;
   --box-indigo:light-dark(#2B4EA7,#B2CAFF);--box-sky:light-dark(#005D7F,#93D5F7);--box-teal:light-dark(#03635F,#9AD8D4);--box-moss:light-dark(#2C6427,#ACD9A7);
   --box-amber:light-dark(#764B00,#EBC392);--box-rust:light-dark(#922F0A,#FEB7A1);--box-rose:light-dark(#952345,#FFB2BF);--box-plum:light-dark(#723983,#E5B7F4);
   --s:cubic-bezier(.65,0,.35,1);
-  --quiet:light-dark(#5F7391,#7A88A0);--faint:light-dark(#7589A8,#6D7C96);
-  --sans:"Work Sans",Waiting,system-ui,sans-serif;
+  --sans:"Work Sans",sans-serif;
   --page:1480px;--side:clamp(20px,4vw,56px);--out:clamp(11px,1.5vw,22px);--gap:clamp(56px,5.2vw,80px)
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 /* A link from elsewhere opens at its part. Only links on the page travel there. */
 html.calm{scroll-behavior:smooth}
-body{margin:0;position:relative;background:var(--canvas);background-image:url(img/paper-light.png);color:var(--ink);font:17px/1.5 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
-@media(prefers-color-scheme:dark){body{background-image:url(img/paper-dark.png)}}
-/* One grain of the paper is one pixel of the screen. Anything else has to be scaled for every repaint. */
-@media(min-resolution:1.5dppx){body{background-size:128px}}
-@media(min-resolution:2.5dppx){body{background-size:calc(256px/3)}}
+body{margin:0;position:relative;background:var(--canvas);color:var(--ink);font:17px/1.5 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
+#page{position:relative;isolation:isolate;overflow-x:clip;background:linear-gradient(135deg,#C6E5AE,#D9F7F7 55%,#F3D49B)}
+.morning{position:absolute;inset:0 auto auto 0;z-index:-2;pointer-events:none;image-rendering:pixelated}
 h1,h2,h3,p,dl,dd,figure,fieldset{margin:0;padding:0;border:0}
 h1,h2{font-weight:600;text-wrap:balance}
 h1{font-size:clamp(40px,4.2vw,62px);line-height:1.05;letter-spacing:-.042em}
@@ -76,7 +70,7 @@ section{position:relative;padding-block:var(--gap)}
 /* What nobody can see yet is not worked out yet. site.js brings it in one part at a time. */
 .later{content-visibility:auto;contain-intrinsic-size:auto 700px}
 @media(min-width:1000px){.beat.later{content-visibility:visible}}
-/* An indigo print. The line between two parts is its horizon. */
+/* A woodblock print. The line between two parts is its horizon. */
 .print{position:absolute;z-index:-1;left:50%;width:100vw;height:252px;margin-left:-50vw;top:calc(var(--cell,3px)*-54);pointer-events:none;image-rendering:pixelated}
 .print:not([data-on]){visibility:hidden}
 header{display:flex;align-items:center;justify-content:space-between;padding-top:14px;padding-bottom:14px}
@@ -96,15 +90,8 @@ nav a:focus-visible::after{transform:none;transform-origin:0 50%}
 .beat::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:var(--line)}
 .beat p{margin-top:12px;max-width:33em}
 .beat h2+p{font-size:18px;color:var(--muted)}
-/* The part that is being read is at full strength. The others step back, and can still be read. */
-.beat :is(h2,p,dt,dd,summary){transition:color 420ms var(--s)}
-.beat .bars i,.beat .frame::after{transition:opacity 420ms var(--s)}
-/* A window steps back behind paper: every other dot of it. */
-.beat .frame::after{content:"";position:absolute;inset:-1px;z-index:7;pointer-events:none;opacity:0;background:conic-gradient(var(--canvas) 25%,#0000 0 50%,var(--canvas) 0 75%,#0000 0) 0 0/4px 4px}
-.told .beat:not(.hero,.here){--ink:var(--quiet);--muted:var(--quiet);--accent:var(--quiet)}
-.told .beat:not(.hero,.here) h2{color:var(--faint)}
-.told .beat:not(.hero,.here) .bars i{opacity:.5}
-.told .beat:not(.hero,.here) .frame::after{opacity:1}
+.beat .bars i{transition:opacity 420ms var(--s)}
+.told .beat:not(.here) .bars i{opacity:.5}
 /* How far the story has come: six floes that fill with ink. */
 .tide{color:var(--wave);position:absolute;z-index:1;top:0;bottom:0;left:calc(var(--side)/2 - 5px);width:10px;pointer-events:none}
 .tide canvas{position:sticky;top:calc(50svh - 86px);width:10px;height:172px;image-rendering:pixelated;opacity:0;transition:opacity 420ms var(--s)}
@@ -161,8 +148,8 @@ summary::before{content:"";width:12px;height:2px;background:var(--wave);transiti
 .facts span{display:block;font-size:14px;color:var(--muted)}
 
 /* The lock takes the stage. It is night in here, whatever the hour is outside. */
-.vault{color-scheme:dark;--canvas:#0A1D47;--line:#E8EDF52B;--muted:#BBC6DA;--second:#93AAD6;--accent:#A9C6FF;--wave:#7FA8F8;color:var(--ink);background:var(--canvas);padding-block:clamp(48px,4.6vw,68px) clamp(40px,3.6vw,52px);z-index:1}
-.vault .print{z-index:-1}
+.vault{color-scheme:dark;--canvas:#0F2629;--line:#D9F7F72B;--ink:#D9F7F7;--muted:#E6F7D9;--accent:#F3D49B;--wave:#89BB68;color:var(--ink);background:linear-gradient(115deg,#0F2629,#173840);padding-block:clamp(48px,4.6vw,68px) clamp(40px,3.6vw,52px);z-index:1}
+.vault .print{z-index:-1;mask-image:linear-gradient(#000 calc(100% - 90px),transparent calc(100% - 16px))}
 .vault h2{font-size:clamp(38px,4.8vw,70px);line-height:1.02;letter-spacing:-.045em}
 .vault .top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:24px}
 .vault .sprite{height:clamp(230px,24vw,330px)}
@@ -181,7 +168,7 @@ summary::before{content:"";width:12px;height:2px;background:var(--wave);transiti
 .acts{display:flex;gap:26px}
 .push{min-height:44px;padding:0;font-size:16px;font-weight:500;border:0;background:none;color:var(--accent);text-decoration:underline 1px color-mix(in srgb,currentColor 40%,transparent);text-underline-offset:.32em;cursor:pointer;white-space:nowrap;transition:transform 140ms var(--s)}
 .push:active{transform:scale(.97)}
-.push:disabled{color:var(--quiet);text-decoration:none;cursor:default}
+.push:disabled{color:var(--ink);text-decoration:none;cursor:default}
 .day{margin-top:26px}
 #demo{height:min(490px,70svh);min-height:440px;border-radius:17px;overflow:hidden;position:relative;background:light-dark(#8fc0e6,#22305c);box-shadow:0 0 0 1px var(--edge)}
 #demo .window{aspect-ratio:auto;height:100%;--r:17px;box-shadow:none}
@@ -199,7 +186,7 @@ summary::before{content:"";width:12px;height:2px;background:var(--wave);transiti
 .set label input:focus-visible+span{outline:2px solid var(--accent);outline-offset:1px}
 @media(hover:hover) and (pointer:fine){.set label:hover span{color:var(--ink)}.push:not(:disabled):hover{text-underline-offset:.18em}.flip:hover{background:var(--hover)}}
 .sun,.sun input{position:relative}
-.sun canvas{position:absolute;left:0;top:17px;width:100%;height:10px;border-radius:5px;image-rendering:pixelated}
+.sun canvas{position:absolute;left:0;top:17px;width:100%;height:9px;border-radius:5px;image-rendering:pixelated}
 output{font-size:15px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .flip{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:12px;background:none;cursor:pointer;transition:transform 140ms var(--s),background-color 180ms var(--s)}
 .flip:active{transform:scale(.94)}
@@ -217,8 +204,8 @@ input[type=range]::-moz-range-thumb{box-sizing:border-box;width:28px;height:28px
 input[type=range]:active::-webkit-slider-thumb{transform:scale(1.14)}
 input[type=range]:active::-moz-range-thumb{transform:scale(1.14)}
 
-/* The page ends in a picture. It is always evening there. */
-footer{color-scheme:dark;position:relative;height:clamp(500px,60vw,900px);overflow:clip;color:#D9E9E8;--second:#A1676F;--muted:#E6C5C0;background:linear-gradient(#0000 66px,#040F22 0)}
+/* The last wave leaves a quiet stretch of dark water under the links. */
+footer{color-scheme:dark;position:relative;height:clamp(500px,60vw,900px);overflow:clip;color:#D9F7F7;--accent:#F3D49B;--second:#DBF1CA;--muted:#DBF1CA;background:linear-gradient(#0000 66px,#0F2629 0)}
 .art,.art canvas{position:absolute;inset:0}
 .art canvas{inset:0 auto auto 0;image-rendering:pixelated}
 .last{position:absolute;inset:auto var(--side) 12px;text-align:center}
@@ -230,21 +217,22 @@ footer .get>:first-child{margin-left:0}
 /* The page begins as a picture too: dawn, while everything loads. It stands over the page, which waits in place
    under it, and goes away dot by dot over the first stretch of scrolling. */
 .dawn,.room{display:none}
-.splash .dawn{display:block;position:fixed;z-index:30;top:0;left:0;width:100%;height:100lvh;overflow:hidden;background:#040F22;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.splash .dawn{display:block;position:fixed;z-index:30;top:0;left:0;width:100%;height:100lvh;overflow:hidden;background:#0F2629;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .splash .dawn[data-on]{background:none}
 .dawn canvas{image-rendering:pixelated}
 .splash .dawn:not([data-on]){animation:part 300ms 4s linear both}
 .splash #page{position:sticky;top:0}
 .splash .room{display:block;height:85svh}
 /* Nobody sees the windows further down until the first scroll, and painting them would hold up the picture. */
-.splash:not(.begun) .beat .window{visibility:hidden}.splash:not(.begun) .beat .frame::after{display:none}
+.splash:not(.begun) .beat .window{visibility:hidden}
 .burst{position:absolute;z-index:4;width:0;height:0;pointer-events:none}
 .burst i{position:absolute;left:0;top:-1px;width:12px!important;height:2px!important;background:var(--wave)!important;-webkit-mask:none!important;mask:none!important;animation:none!important}
 
 /* ---------- floe in small ---------- */
 /* Its colors change as one, so they are what moves. */
 @property --f-canvas{syntax:"<color>";inherits:true;initial-value:#fef8ec}
-@property --f-tint{syntax:"<color>";inherits:true;initial-value:#f8f0e2}
+@property --f-tint{syntax:"<color>";inherits:true;initial-value:#d9f7f7}
+@property --f-base{syntax:"<color>";inherits:true;initial-value:#dbf1ca}
 @property --f-raised{syntax:"<color>";inherits:true;initial-value:#fffcf8}
 @property --f-ink{syntax:"<color>";inherits:true;initial-value:#0d2b52}
 @property --f-muted{syntax:"<color>";inherits:true;initial-value:#253e5e}
@@ -255,14 +243,18 @@ footer .get>:first-child{margin-left:0}
 .frame{container-type:inline-size;position:relative}
 .window{--r:14px;position:relative;aspect-ratio:78.4/50;border-radius:var(--r);background:light-dark(#8fc0e6,#22305c);box-shadow:0 0 0 1px var(--edge),0 2px 4px var(--fall),0 36px 64px -34px var(--fall)}
 .fl{--u:calc(100cqw/78.4);--bar:24;position:absolute;inset:0;overflow:hidden;color-scheme:light;color:var(--f-ink);font-size:calc(var(--u)*1.4);letter-spacing:-.022em;line-height:1.5;text-align:left;user-select:none;-webkit-user-select:none;
-  --f-canvas:var(--k-canvas);--f-tint:var(--k-tint);--f-raised:var(--k-raised);--f-ink:var(--k-ink);--f-muted:var(--k-muted);--f-accent:var(--k-accent);--f-line:color-mix(in srgb,var(--k-ink) 13%,transparent);--f-on:light-dark(var(--k-raised),#e8edf52e);--f-field:light-dark(#ffffff9e,#e8edf51c)}
+  --f-canvas:var(--k-canvas);--f-tint:var(--k-tint);--f-base:var(--k-base);--f-raised:var(--k-raised);--f-ink:var(--k-ink);--f-muted:var(--k-muted);--f-accent:var(--k-accent);--f-line:color-mix(in srgb,var(--k-ink) 13%,transparent);--f-on:light-dark(var(--k-raised),#1D3940);--f-field:light-dark(#ffffff9e,#0F2629)}
 .fl.night{color-scheme:dark}
-.fl{--k-canvas:light-dark(#FEF8EC,#040F22);--k-tint:light-dark(#F8F0E2C7,#0A162AC2);--k-raised:light-dark(#FFFCF8,#111F36);--k-ink:light-dark(#0D2B52,#E8EDF5);--k-muted:light-dark(#253E5E,#CBD1DC);--k-accent:light-dark(#072E9B,#90B7FF)}
-.fl[data-ink=asagi]{--k-canvas:light-dark(#F4FAFB,#00121A);--k-tint:light-dark(#ECF3F3C7,#021921C2);--k-raised:light-dark(#FBFDFE,#07232C);--k-ink:light-dark(#0D303C,#E5EFF3);--k-muted:light-dark(#24424D,#C6D4D9);--k-accent:light-dark(#04596B,#7BD4E2)}
-.fl[data-ink=rokusho]{--k-canvas:light-dark(#F9FAEE,#08120C);--k-tint:light-dark(#F1F3E4C7,#0F1912C2);--k-raised:light-dark(#FDFDF7,#17221B);--k-ink:light-dark(#213021,#E7EFE9);--k-muted:light-dark(#344134,#C9D4CC);--k-accent:light-dark(#315835,#A3CF99)}
-.fl[data-ink=bengara]{--k-canvas:light-dark(#FFF7F1,#150D0B);--k-tint:light-dark(#FCEEE3C7,#1C1411C2);--k-raised:light-dark(#FEFCFB,#261D1A);--k-ink:light-dark(#3C251D,#F5EAE7);--k-muted:light-dark(#4D3730,#DCCDC9);--k-accent:light-dark(#893A20,#EEA786)}
-.fl[data-ink=shikon]{--k-canvas:light-dark(#FDF6FB,#110D19);--k-tint:light-dark(#F7EEF4C7,#181320C2);--k-raised:light-dark(#FFFCFE,#211C2B);--k-ink:light-dark(#31253E,#EEEBF4);--k-muted:light-dark(#423750,#D2CFDB);--k-accent:light-dark(#603680,#D1ACED)}
-.fl[data-ink=sumi]{--k-canvas:light-dark(#FCF8F2,#110F0D);--k-tint:light-dark(#F5F1E9C7,#181613C2);--k-raised:light-dark(#FEFDF9,#211F1C);--k-ink:light-dark(#2D2B27,#F2ECE4);--k-muted:light-dark(#3F3D39,#D8D0C5);--k-accent:light-dark(#2E2B26,#DBD7CF)}
+.fl{
+  --k-canvas:light-dark(#E6F7D9,#0F2629);--k-raised:light-dark(#F9FFF8,#102B31);
+  --k-ink:light-dark(#0B1C1E,#D9F7F7);--k-muted:var(--k-ink);--k-accent:light-dark(#173840,#DBF1CA);
+  --k-tint:light-dark(#D9F7F7FA,#173840);--k-base:light-dark(#DBF1CAF5,#0F2629)
+}
+.fl[data-ink=asagi]{--k-tint:#E6F7D9;--k-base:#C6E5AE}
+.fl[data-ink=rokusho]{--k-tint:#DBF1CA;--k-base:#B1D693}
+.fl[data-ink=bengara]{--k-tint:#173840;--k-base:#10293D;--k-accent:#F3D49B}
+.fl[data-ink=shikon]{--k-tint:light-dark(#D9F7F7,#173840);--k-base:light-dark(#A1D5F5,#10293D)}
+.fl[data-ink=sumi]{--k-tint:#FFF5D8;--k-base:#F3D49B}
 .fl .i{flex:none;width:calc(var(--u)*1.6);height:calc(var(--u)*1.6);fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 .sky,.sky img{position:absolute;inset:0;width:100%;height:100%}
 /* It comes as a cut block. Its corners melt round when everything has arrived, so nothing has to wait for them. */
@@ -272,7 +264,7 @@ footer .get>:first-child{margin-left:0}
 .sky{isolation:isolate;overflow:hidden;border-radius:var(--r)}
 .sky img{object-fit:cover}
 .sky canvas{position:absolute;inset:0;width:100%;height:100%;z-index:3}
-.tint{position:absolute;inset:0 auto 0 0;width:calc(var(--u)*var(--bar));background:var(--f-tint);border-radius:var(--r) 0 0 var(--r)}
+.tint{position:absolute;inset:0 auto 0 0;width:calc(var(--u)*var(--bar));background:linear-gradient(160deg,var(--f-tint),var(--f-base));border-radius:var(--r) 0 0 var(--r)}
 .tint::after{content:"";position:absolute;inset:0 0 0 auto;width:1px;background:var(--f-line)}
 .bar,.foot{position:absolute;left:calc(var(--u)*1.5);width:calc(var(--u)*(var(--bar) - 3));display:flex;align-items:center;gap:calc(var(--u)*1.4);color:var(--f-muted)}
 .bar{top:calc(var(--u)*1.1);height:calc(var(--u)*2.2)}
@@ -293,7 +285,7 @@ footer .get>:first-child{margin-left:0}
 .it.on .name{font-weight:600}
 .it.deep{padding-left:calc(var(--u)*1.4)}.it.deep.on{padding-left:0;left:calc(var(--u)*1.4);width:calc(100% - var(--u)*1.4)}
 .it.inner{padding-inline:calc(var(--u)*.3)}.it.inner.on{padding:0;left:calc(var(--u)*.3);width:calc(100% - var(--u)*.6)}
-.it.sleeps .ic,.it.sleeps .name{opacity:.62}
+.it.sleeps .ic{opacity:.62}
 .it.sleeps .go>.i:last-child{width:calc(var(--u)*1.3);opacity:.8}
 .it.tile{--w:calc((100% - var(--u)*1.2)/3);width:var(--w);margin-left:calc(var(--col)*(var(--w) + var(--u)*.6))}
 .fl svg{overflow:visible}
@@ -316,14 +308,14 @@ footer .get>:first-child{margin-left:0}
 .pane.a{right:calc(50% + var(--u)*.4)}.pane.b{left:calc(50% + var(--u)*.4)}
 .pane.a{box-shadow:0 0 0 calc(var(--u)*.2) var(--f-accent)}
 .pane.bare{background:none;box-shadow:none;display:grid;place-items:center;inset:0;padding:0}
-.pane h4{margin:0 0 .4em;font-size:calc(var(--u)*2.6);line-height:1.15;font-weight:600;letter-spacing:-.03em;color:var(--c,var(--f-ink))}
+.pane h4{margin:0 0 .4em;font-size:calc(var(--u)*2.6);line-height:1.15;font-weight:600;letter-spacing:-.03em;color:var(--f-ink)}
 .pane h5{margin:1.3em 0 .2em;font-size:inherit;font-weight:600}
 .pane p{margin:0;max-width:34em;font-size:inherit;color:inherit}
 .pane ul{list-style:none;margin:calc(var(--u)*1.2) 0;padding:0;max-width:calc(var(--u)*46)}
 .pane li{display:flex;gap:calc(var(--u)*1.4);padding:calc(var(--u)*.75) 0;border-bottom:1px solid var(--f-line);font-variant-numeric:tabular-nums}
 .pane li span{flex:1}.pane li span:first-child{flex:1.7}
 .pane li b{font-weight:600}
-.ask{display:flex;align-items:center;gap:calc(var(--u)*1.2);width:min(76%,calc(var(--u)*40));height:calc(var(--u)*4.8);padding:0 calc(var(--u)*1.8);border-radius:calc(var(--u)*1.6);background:light-dark(#ffffffd6,#0b1426d1);color:var(--f-muted);box-shadow:0 0 0 1px var(--f-line),0 calc(var(--u)*1) calc(var(--u)*2.6) calc(var(--u)*-1.4) #00000066;font-size:calc(var(--u)*1.55)}
+.ask{display:flex;align-items:center;gap:calc(var(--u)*1.2);width:min(76%,calc(var(--u)*40));height:calc(var(--u)*4.8);padding:0 calc(var(--u)*1.8);border-radius:calc(var(--u)*1.6);background:light-dark(#ffffffe6,#0F2629F5);color:var(--f-muted);box-shadow:0 0 0 1px var(--f-line),0 calc(var(--u)*1) calc(var(--u)*2.6) calc(var(--u)*-1.4) #00000066;font-size:calc(var(--u)*1.55)}
 .none{color:var(--f-ink);padding:calc(var(--u)*1) calc(var(--u)*2)!important;background:var(--f-raised);border-radius:calc(var(--u)*1)}
 .pane li .tick,.pane li .switch{flex:none;align-self:center;background:var(--f-accent)}
 .tick{width:calc(var(--u)*1.7);height:calc(var(--u)*1.7);border-radius:calc(var(--u)*.4);display:grid;place-items:center}
@@ -340,7 +332,7 @@ footer .get>:first-child{margin-left:0}
 .over ol{list-style:none;margin:0;padding:calc(var(--u)*.8)}
 .over li{display:flex;align-items:center;gap:calc(var(--u)*1.1);height:calc(var(--u)*3.8);padding:0 calc(var(--u)*1.1);border-radius:calc(var(--u)*.8);transition:background-color 240ms var(--s)}
 .over li span{flex:1}.over li small{font-size:inherit;color:var(--f-muted)}
-.over li.hit{background:color-mix(in srgb,var(--f-accent) 13%,transparent)}
+.over li.hit{background:light-dark(#17384020,#1D3940)}
 /* On a narrow page the window is narrow too: the same list, and less of the page. */
 @container (max-width:560px){
   .window:not(.big){aspect-ratio:43/32}
@@ -399,7 +391,7 @@ footer .get>:first-child{margin-left:0}
   .water svg{animation:stay 1300ms var(--s) both}
   .raft{animation:bob 7s 1.4s var(--s) infinite alternate}
   .away .raft{animation-play-state:paused}
-  .fl{transition:--f-canvas 620ms var(--s),--f-tint 620ms var(--s),--f-raised 620ms var(--s),--f-ink 620ms var(--s),--f-muted 620ms var(--s),--f-accent 620ms var(--s),--f-line 620ms var(--s),--f-on 620ms var(--s),--f-field 620ms var(--s)}
+  .fl{transition:--f-canvas 620ms var(--s),--f-tint 620ms var(--s),--f-base 620ms var(--s),--f-raised 620ms var(--s),--f-ink 620ms var(--s),--f-muted 620ms var(--s),--f-accent 620ms var(--s),--f-line 620ms var(--s),--f-on 620ms var(--s),--f-field 620ms var(--s)}
   .fl.live{transition-duration:300ms}
   .play i{animation:fill calc(var(--ms)*1ms) linear both}
   .rise{opacity:0;transform:translateY(16px)}
@@ -438,11 +430,10 @@ footer .get>:first-child{margin-left:0}
   .beat .frame{margin-top:24px}
   .hero{order:0;min-height:0;padding-block:34px 6px}
   .pin{order:1;position:relative;top:0;--w:100%;margin-bottom:112px}
-  .float,.float .print{--top:92px}
-  .float{padding-top:92px}
-  .float .print{left:50%;top:calc(92px + var(--cell,3px)*-47)}
+  .float{padding-top:110px}
+  .float .print{left:50%;top:calc(110px + var(--cell,3px)*-47);clip-path:inset(36px 0 0)}
   .float .print{-webkit-mask:none;mask:none}
-  .sprite.perch{left:auto;right:3%;width:min(34%,190px);top:98px}
+  .sprite.perch{left:auto;right:3%;width:min(34%,190px);top:116px}
   .vault .top{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
   .vault .sprite{height:clamp(180px,34vw,280px)}
 }
@@ -450,7 +441,6 @@ footer .get>:first-child{margin-left:0}
   .three{grid-template-columns:minmax(0,1fr)}
   .intro{grid-template-columns:minmax(0,1fr)}
   nav a:not(.keep){display:none}
-  footer{background:linear-gradient(#0000 44px,#040F22 0)}
 }
 /* A finger needs 44 px. The room inside a line of text does not move the lines. */
 @media(pointer:coarse),(max-width:820px){
@@ -622,7 +612,7 @@ footer .get>:first-child{margin-left:0}
 
 </main>
 <footer id="end">
-  <div class="art" id="art" role="img" aria-label="The word floe rising from patterned waves, under a setting sun with the floe mark on it."><canvas></canvas><canvas></canvas><canvas></canvas><canvas></canvas></div>
+  <div class="art" id="art" role="img" aria-label="The word floe rising from patterned waves, under a rising sun with the floe mark on it."><canvas></canvas><canvas></canvas><canvas></canvas><canvas></canvas></div>
   <div class="last">
     <p class="get"><a href="https://github.com/bootsphotography1-beep/drift-browser/releases/latest/download/floe-0.1.0-macOS.dmg">Download for Mac</a><span class="win">Windows coming soon</span></p>
     <!-- What the Mac build needs, and its version. This line is the only place that says so. The file name in the two download links carries the version too. -->

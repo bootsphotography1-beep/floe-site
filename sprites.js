@@ -51,7 +51,7 @@ const both = (m, n) => {
 };
 
 /* Characters. Which one fits is measured from the font that is really used. */
-const FONT = 'ui-monospace,"SF Mono",Menlo,"Cascadia Mono",Consolas,"Roboto Mono",monospace',
+const FONT = '"Work Sans",sans-serif',
   SIGNS = " .,'`\":;-_~=+^/\\|()[]<>!?*ilrcvoxzfLeauJTYVPbdqS0%8&#", FILL = [".", ".", "-", "-", "~", "=", "lfoe", "floe", "oefl", "oe0a"], FOAM = [".", "-", "~", "~=", "=+"], ALL = [...new Set(SIGNS + FILL.join("") + FOAM.join(""))];
 let shapes = null;
 const fits = new Map();
@@ -75,8 +75,7 @@ function fit(v) {
 }
 const code = Object.fromEntries(ALL.map((s, i) => [s, i]));
 
-const dark = matchMedia("(prefers-color-scheme: dark)");
-const INKS = { day: [0x072e9b, 0x1850b8, 0x5c80c4], night: [0xc6daff, 0x90b7ff, 0x5f86d8] }, WAKE = [0.34, 0.5, 0.68, 0.85];
+const INKS = { day: [0x0b1c1e, 0x175867, 0x397d97], night: [0xd9f7f7, 0xc6e5ae, 0x82c1ed] }, WAKE = [0.34, 0.5, 0.68, 0.85];
 const sheets = new Map();
 // Every character in every ink, once, so a frame only copies.
 const sheet = (...at) => { const steps = making(...at); let s; do s = steps.next(); while (!s.done); return s.value; };
@@ -131,7 +130,7 @@ class Sprite {
   paint(parts, mark) {
     const { W, H, deep, ink, id } = this, size = Math.min(this.w / this.wide, this.h / this.high), sx = size / (this.cw / NX), sy = size / (this.ch / NY), far = 7, X = this.W / 2 + (this.dx ?? 0) * sx, Y = this.H * (this.floor ?? 0.5);
     let n = 0;
-    const night = this.night ?? dark.matches;
+    const night = this.night;
     for (const [mesh, m] of parts) for (const f of mesh) {
       n = (n % 250) + 1;
       const nx = m[0] * f.n[0] + m[1] * f.n[1] + m[2] * f.n[2], ny = m[3] * f.n[0] + m[4] * f.n[1] + m[5] * f.n[2], nz = m[6] * f.n[0] + m[7] * f.n[1] + m[8] * f.n[2], r = f.ring, k = r.length, q = this.q ??= new Float32Array(120);
@@ -177,7 +176,7 @@ class Sprite {
     const busy = this.from >= 0;
     this.every = phone ? (busy ? 42 : 100) : (busy ? 33 : 66);
     this.lean += (this.leanTo - this.lean) * (1 - Math.exp(-dt * 5));
-    const { W, cols, rows, deep, ink, id, trail, was, c, ratio } = this, night = this.night ?? dark.matches;
+    const { W, cols, rows, deep, ink, id, trail, was, c, ratio } = this, night = this.night;
     // The wake sinks away.
     const calm = Math.exp(-dt * 1.9); for (let i = 0; i < trail.length; i++) trail[i] = trail[i] < 0.03 ? 0 : trail[i] * calm;
     deep.fill(0);
@@ -283,7 +282,7 @@ export function ribbon(canvas) {
   const c = canvas.getContext("2d", { willReadFrequently: true }), ratio = Math.min(2, devicePixelRatio || 1), w = canvas.clientWidth, h = canvas.clientHeight, cw = phone ? 6.5 : 7, ch = Math.round(cw * 1.66 * ratio) / ratio, gw = Math.round(cw * ratio), gh = Math.round(ch * ratio);
   if (!w) return;
   canvas.width = w * ratio; canvas.height = h * ratio;
-  const cols = Math.ceil((w * ratio) / gw), rows = Math.floor((h * ratio) / gh), s = sheet(gw / ratio, ch, ratio, dark.matches), long = phone ? 1.7 : 2.1, reach = phone ? 0.5 : 0.36, top = Math.round((h * ratio - rows * gh) / 2);
+  const cols = Math.ceil((w * ratio) / gw), rows = Math.floor((h * ratio) / gh), s = sheet(gw / ratio, ch, ratio, false), long = phone ? 1.7 : 2.1, reach = phone ? 0.5 : 0.36, top = Math.round((h * ratio - rows * gh) / 2);
   const it = {
     t: 0, last: 0, every: phone ? 42 : 33,
     draw(t) {
@@ -308,15 +307,14 @@ export function ribbon(canvas) {
 
 export default function start(reduced, go) {
   still = reduced;
-  const all = [], idle = window.requestIdleCallback ?? ((go) => setTimeout(go, 30)), left = [...document.querySelectorAll("canvas[data-sprite]")];
+  const idle = window.requestIdleCallback ?? ((go) => setTimeout(go, 30)), left = [...document.querySelectorAll("canvas[data-sprite]")];
   // The ice comes first. The rest is made one at a time in quiet moments, once somebody goes on.
   const next = () => new Promise((done) => {
     const c = left.shift(); if (!c) return;
-    // On the indigo stage it is always night.
-    const night = !!c.closest(".vault"), steps = making(...cells(c.clientWidth), night || dark.matches), go = () => { if (steps.next().done) { all.push(sprite(c, undefined, night ? { night } : {})); done(); } else idle(go, { timeout: 300 }); };
+    // On the teal stage it is always night.
+    const night = !!c.closest(".vault"), steps = making(...cells(c.clientWidth), night), go = () => { if (steps.next().done) { sprite(c, undefined, { night }); done(); } else idle(go, { timeout: 300 }); };
     idle(go, { timeout: 300 });
   }), first = next(), more = () => next().then(more);
   go(() => first.then(more));
-  dark.addEventListener("change", () => { for (const it of all) { it.was?.fill(0); it.c.clearRect(0, 0, it.canvas.width, it.canvas.height); it.draw(it.t, 0); } });
   return first;
 }
