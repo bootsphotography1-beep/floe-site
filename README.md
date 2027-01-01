@@ -9,7 +9,7 @@ One page. Open `index.html` through any static server, for example `python3 -m h
 - `icons.js` holds the icons in that window. They are the ones the app uses.
 - `site.js` runs the story, the window to try, the launch bars and everything that moves with the page.
 - `inks.js` colors individual marks in the sun, forest, section breaks, brush stroke and water. It uses the 8 by 8 Bayer pattern and 3 px cells from `pattern.js`.
-- `art.js` paints the opening and closing pictures. The last one is a sunrise with the name in the water. Its layers drift on a loop of 24 seconds.
+- `art.js` paints the opening and closing pictures. The last one is a sunset with the name in the water. Its layers drift on a loop of 24 seconds.
 - `dawn.js` is the first one. It stands over the page while it loads and goes away dot by dot as somebody scrolls. It is drawn in a worker, so the page never waits for it. Browsers that cannot do that draw it on the page.
 - `sprites.js` draws the things made of characters: the ice behind the window, the lock and the ribbon of water between two parts. They are small 3D shapes, and the characters are picked by how well they fit.
 - `marks.js` draws the sea under the window.

@@ -1,6 +1,6 @@
 import { browser, player, lightAt, SITES } from "./browser.js";
 import { CELL } from "./pattern.js";
-import { outline, sunrise } from "./art.js";
+import { outline, sunset } from "./art.js";
 import { BAYER, clock as ticks, phone } from "./clock.js";
 
 const $ = (id) => document.getElementById(id), root = document.documentElement,
@@ -317,7 +317,7 @@ if (!still) {
 }
 
 // The last picture is painted before anybody gets there, and drifts only while it is seen.
-once($("art"), "1200px", () => sunrise($("art")));
+once($("art"), "1200px", () => sunset($("art")));
 new IntersectionObserver((s) => $("art").classList.toggle("on", s.at(-1).isIntersecting)).observe($("art"));
 
 below(() => import("./marks.js").then((m) => m.default(still)));
