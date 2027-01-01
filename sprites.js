@@ -75,15 +75,15 @@ function fit(v) {
 }
 const code = Object.fromEntries(ALL.map((s, i) => [s, i]));
 
-const INKS = { day: [0x0b1c1e, 0x175867, 0x397d97], night: [0xd9f7f7, 0xc6e5ae, 0x82c1ed] }, WAKE = [0.34, 0.5, 0.68, 0.85];
+const INKS = { day: [0x173840, 0x6c4b6c, 0xcb7b64], forest: [0x173840, 0x397d97, 0x89bb68] }, WAKE = [0.34, 0.5, 0.68, 0.85];
 const sheets = new Map();
 // Every character in every ink, once, so a frame only copies.
 const sheet = (...at) => { const steps = making(...at); let s; do s = steps.next(); while (!s.done); return s.value; };
 // The same in small steps, so that nothing else has to wait for it.
-function* making(cw, ch, ratio, night) {
-  const key = [cw, ch, ratio, night].join(); let s = sheets.get(key);
+function* making(cw, ch, ratio, forest) {
+  const key = [cw, ch, ratio, forest].join(); let s = sheets.get(key);
   if (s) return s;
-  const w = Math.round(cw * ratio), h = Math.round(ch * ratio), inks = INKS[night ? "night" : "day"], tones = [[inks[0], 1], [inks[1], 1], [inks[2], 1], ...WAKE.map((a) => [inks[1], a])],
+  const w = Math.round(cw * ratio), h = Math.round(ch * ratio), inks = INKS[forest ? "forest" : "day"], tones = [[inks[0], 1], [inks[1], 1], [inks[2], 1], ...WAKE.map((a) => [inks[1], a])],
     wide = w * ALL.length, c = paper(wide, h * tones.length);
   c.font = `600 ${h * 0.92}px ${FONT}`; c.textAlign = "center"; c.textBaseline = "alphabetic";
   const squeeze = Math.min(1.12, (w * 1.02) / c.measureText("0").width); c.scale(squeeze, 1);
@@ -130,7 +130,6 @@ class Sprite {
   paint(parts, mark) {
     const { W, H, deep, ink, id } = this, size = Math.min(this.w / this.wide, this.h / this.high), sx = size / (this.cw / NX), sy = size / (this.ch / NY), far = 7, X = this.W / 2 + (this.dx ?? 0) * sx, Y = this.H * (this.floor ?? 0.5);
     let n = 0;
-    const night = this.night;
     for (const [mesh, m] of parts) for (const f of mesh) {
       n = (n % 250) + 1;
       const nx = m[0] * f.n[0] + m[1] * f.n[1] + m[2] * f.n[2], ny = m[3] * f.n[0] + m[4] * f.n[1] + m[5] * f.n[2], nz = m[6] * f.n[0] + m[7] * f.n[1] + m[8] * f.n[2], r = f.ring, k = r.length, q = this.q ??= new Float32Array(120);
@@ -141,7 +140,7 @@ class Sprite {
         q[i * 3] = X + x * s * sx; q[i * 3 + 1] = Y - y * s * sy; q[i * 3 + 2] = s;
       }
       if (nx * -ox + ny * -oy + nz * (far - oz) <= 0) continue;
-      const light = clamp(0.2 + 0.86 * Math.max(0, nx * LAMP[0] + ny * LAMP[1] + nz * LAMP[2])) * f.paint, tone = night ? 0.1 + light * 0.9 : 1.02 - light * 0.92;
+      const light = clamp(0.2 + 0.86 * Math.max(0, nx * LAMP[0] + ny * LAMP[1] + nz * LAMP[2])) * f.paint, tone = 1.02 - light * 0.92;
       for (let i = 1; i < k - 1; i++) this.tri(q, 0, i * 3, i * 3 + 3, W, H, deep, ink, id, tone, n, mark);
     }
   }
@@ -176,7 +175,7 @@ class Sprite {
     const busy = this.from >= 0;
     this.every = phone ? (busy ? 42 : 100) : (busy ? 33 : 66);
     this.lean += (this.leanTo - this.lean) * (1 - Math.exp(-dt * 5));
-    const { W, cols, rows, deep, ink, id, trail, was, c, ratio } = this, night = this.night;
+    const { W, cols, rows, deep, ink, id, trail, was, c, ratio } = this, forest = this.forest;
     // The wake sinks away.
     const calm = Math.exp(-dt * 1.9); for (let i = 0; i < trail.length; i++) trail[i] = trail[i] < 0.03 ? 0 : trail[i] * calm;
     deep.fill(0);
@@ -186,7 +185,7 @@ class Sprite {
     }
     this.p = p;
     this.paint(this.pose(p, t));
-    const s = sheet(this.cw, this.ch, ratio, night), gw = Math.round(this.cw * ratio), gh = Math.round(this.ch * ratio), v = this.v ??= new Float32Array(6), beat = busy && this.cipher ? Math.floor(t * 14) : 0;
+    const s = sheet(this.cw, this.ch, ratio, forest), gw = Math.round(this.cw * ratio), gh = Math.round(this.ch * ratio), v = this.v ??= new Float32Array(6), beat = busy && this.cipher ? Math.floor(t * 14) : 0;
     for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
       const at = j * NY * W + i * NX;
       let full = 0, sum = 0, low = 9, high = 0, first = 0, mixed = false, front = 0, back = 9;
@@ -311,8 +310,7 @@ export default function start(reduced, go) {
   // The ice comes first. The rest is made one at a time in quiet moments, once somebody goes on.
   const next = () => new Promise((done) => {
     const c = left.shift(); if (!c) return;
-    // On the teal stage it is always night.
-    const night = !!c.closest(".vault"), steps = making(...cells(c.clientWidth), night), go = () => { if (steps.next().done) { sprite(c, undefined, { night }); done(); } else idle(go, { timeout: 300 }); };
+    const forest = !!c.closest(".vault"), steps = making(...cells(c.clientWidth), forest), go = () => { if (steps.next().done) { sprite(c, undefined, { forest }); done(); } else idle(go, { timeout: 300 }); };
     idle(go, { timeout: 300 });
   }), first = next(), more = () => next().then(more);
   go(() => first.then(more));

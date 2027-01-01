@@ -4,11 +4,11 @@ The website of [floe](https://github.com/bootsphotography1-beep/drift-browser), 
 
 One page. Open `index.html` through any static server, for example `python3 -m http.server`.
 
-- `index.html` holds the page, its styles and the first state of the window. The S-curve and brush mark come from floe. The page stays light, and the interactive window has its own day and night switch.
-- `browser.js` is floe in small: the window that floats beside the text, and the one to try. Its rows and wording follow the app. The sidebar changes color with each scene. The sites in it are made up, and it never asks the network for a page. `SCENES` says what the window shows next to each part of the text.
+- `index.html` holds the page, its styles and the first state of the window. The S-curve and brush mark come from floe. The page uses warm paper and blue ink. The interactive window has its own day and night switch.
+- `browser.js` is floe in small: the window that floats beside the text, and the one to try. Its rows and wording follow the app. The scenery changes with each scene. The sites in it are made up, and it never asks the network for a page. `SCENES` says what the window shows next to each part of the text.
 - `icons.js` holds the icons in that window. They are the ones the app uses.
 - `site.js` runs the story, the window to try, the launch bars and everything that moves with the page.
-- `morning.js` paints the green, blue and gold sky behind the page. It follows the section heights and uses the same 8 by 8 Bayer pattern and 3 px cells as the opening and footer.
+- `inks.js` colors individual marks in the sun, forest, section breaks, brush stroke and water. It uses the 8 by 8 Bayer pattern and 3 px cells from `pattern.js`.
 - `art.js` paints the opening and closing pictures. The last one is a sunrise with the name in the water. Its layers drift on a loop of 24 seconds.
 - `dawn.js` is the first one. It stands over the page while it loads and goes away dot by dot as somebody scrolls. It is drawn in a worker, so the page never waits for it. Browsers that cannot do that draw it on the page.
 - `sprites.js` draws the things made of characters: the ice behind the window, the lock and the ribbon of water between two parts. They are small 3D shapes, and the characters are picked by how well they fit.

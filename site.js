@@ -1,14 +1,11 @@
 import { browser, player, lightAt, SITES } from "./browser.js";
 import { CELL } from "./pattern.js";
-import { morning } from "./morning.js";
 import { outline, sunrise } from "./art.js";
 import { BAYER, clock as ticks, phone } from "./clock.js";
 
 const $ = (id) => document.getElementById(id), root = document.documentElement,
   still = matchMedia("(prefers-reduced-motion: reduce)").matches, wide = matchMedia("(min-width: 1000px)"),
   S = "cubic-bezier(.65,0,.35,1)";
-
-morning($("page"));
 
 if (/Windows/.test(navigator.userAgentData?.platform ?? navigator.userAgent)) root.classList.add("on-windows");
 
@@ -285,8 +282,8 @@ const sprites = () => (drawn ??= import("./sprites.js").then((m) => { afloat = m
     await opened; await Promise.allSettled(document.querySelector(".water").getAnimations().map((a) => a.finished));
     await new Promise((go) => calm(go)); await sprites(); await afloat;
     if (!still) document.querySelector(".perch").animate([{ transform: "translateY(-28%)", opacity: 0 }, { transform: "translateY(-100%)", opacity: 1 }], { duration: 1400, easing: S });
-    const { print } = await prints(), [sun, ...rest] = document.querySelectorAll(".print");
-    print(sun);
+    const { print, accents } = await prints(), [sun, ...rest] = document.querySelectorAll(".print");
+    print(sun); accents();
     below(() => { for (const canvas of rest) once(canvas, "500px", () => print(canvas)); });
     // Now there is time for round corners, and for what is further down.
     root.classList.add("calm");
@@ -301,12 +298,6 @@ async function flow(part) {
 
 if (!still) {
   once($("bars"), "-20% 0px", race);
-  // The stage is a card until the lock is close enough to read.
-  const vault = $("privacy");
-  new IntersectionObserver((seen, o) => {
-    const { isIntersecting: here, boundingClientRect: r } = seen.at(-1);
-    if (here || r.top < 0) { vault.classList.remove("shut"); o.disconnect(); } else vault.classList.add("shut");
-  }, { rootMargin: "0px 0px -26%" }).observe(vault);
   // What is below the first view comes up when it is reached, one after another.
   const soft = document.querySelectorAll(".vault .top>div>*,.vault .three>*,.vault .links,.intro>*,.day"), lines = [$("try")],
     up = new IntersectionObserver((seen) => {

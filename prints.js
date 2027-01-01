@@ -1,15 +1,12 @@
+import { colorPrint, rgba } from "./inks.js";
+export { accents } from "./inks.js";
 import { CELL } from "./pattern.js";
 import { BAYER, clock, ease, phone } from "./clock.js";
 // Woodblock prints made of small squares, and pictures that arrive the same way.
 // A cell is there once the tide has passed its place in an ordered (Bayer) pattern, so nothing ever fades.
 const WIDE = 960, HIGH = 84, LINE = 54,
-  ratio = () => devicePixelRatio || 1, rgba = (hex, a = 255) => ((a << 24) | ((hex & 255) << 16) | (hex & 0xff00) | (hex >> 16)) >>> 0;
+  ratio = () => devicePixelRatio || 1;
 let still = false;
-// A thin wash of ink, and ink.
-const INK = {
-  sun: [0, rgba(0xf3d49b), rgba(0x246b7b)],
-  wood: [0, rgba(0x548776), rgba(0x173840)],
-};
 
 const papers = new Map();
 // A print comes as four grays. Here it is read once.
@@ -21,7 +18,7 @@ function read(name) {
     c.drawImage(img, 0, 0);
     const from = c.getImageData(0, 0, WIDE, HIGH).data, tone = new Uint8Array(WIDE * HIGH);
     for (let i = 0; i < tone.length; i++) tone[i] = Math.round(from[i * 4] / 85);
-    return tone;
+    return colorPrint(name, tone, WIDE, HOME[name][0], LINE);
   })());
   return papers.get(key);
 }
@@ -30,7 +27,7 @@ function read(name) {
 const HOME = { sun: [576, 0.735, 0.27], wood: [476, 0.52, 0.5] };
 export async function print(canvas) {
   const name = canvas.dataset.print, c = canvas.getContext("2d", { willReadFrequently: true }), long = 1.9;
-  const tone = await read(name), ink = INK[name];
+  const pixels = await read(name);
   let cols = 0, from = 0, data, out, seen = false;
   const it = {
     t: 0, last: 0, every: phone ? 42 : 33,
@@ -51,9 +48,9 @@ export async function print(canvas) {
       for (let y = done && it.done ? LINE + 1 : 0; y < HIGH; y++) {
         const water = y > LINE && name !== "sun" ? y - LINE : 0, sway = water && !still ? Math.round(Math.sin(y * 0.9 + t * 0.9) * Math.min(1.5, water * 0.09) + Math.sin(y * 0.37 - t * 0.6) * Math.min(1.2, water * 0.05)) : 0, far = Math.abs(y - LINE) / LINE * 0.42, row = y * WIDE + from, line = (y & 7) * 8;
         for (let x = 0; x < cols; x++) {
-          const X = Math.min(WIDE - 1, Math.max(0, from + x + sway)) - from, v = tone[row + X];
+          const X = Math.min(WIDE - 1, Math.max(0, from + x + sway)) - from, v = pixels[row + X];
           // It starts on the horizon, in the middle, and spreads.
-          out[y * cols + x] = v && (done || BAYER[line + (x & 7)] < (tide - far - Math.abs(x / cols - 0.5) * 0.85) / 0.63) ? ink[v] : 0;
+          out[y * cols + x] = v && (done || BAYER[line + (x & 7)] < (tide - far - Math.abs(x / cols - 0.5) * 0.85) / 0.63) ? v : 0;
         }
       }
       it.done = done;

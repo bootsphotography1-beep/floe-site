@@ -1,15 +1,30 @@
+import { waterInk } from "./inks.js";
 import { clock, phone } from "./clock.js";
 // The sea under the window, drawn with one mark: a short stroke of water. How long and how dark it is says how deep.
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)),
   soft = (t) => { t = clamp(t); return t * t * (3 - 2 * t); },
   hash = (a, b) => { const n = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return n - Math.floor(n); };
 const TONES = [0.2, 0.42, 0.72, 1];
-let color = {}, still = false;
+let still = false;
 
-function colors() {
-  const probe = document.body.appendChild(document.createElement("i"));
-  for (const name of ["wave"]) { probe.style.color = `var(--${name})`; color[name] = getComputedStyle(probe).color; }
-  probe.remove();
+// Clip a shared ink pattern to the original brush silhouette. The path
+// stays smooth while the individual colors inside it sit on the 3px grid.
+function brush(box) {
+  const svg = box.querySelector("svg"), view = svg.viewBox.baseVal;
+  const path = new Path2D(svg.querySelector("path").getAttribute("d"));
+  const canvas = box.querySelector("canvas");
+  const c = canvas.getContext("2d");
+  new ResizeObserver(() => {
+    const w = box.clientWidth, h = box.clientHeight, ratio = Math.min(2, devicePixelRatio || 1);
+    if (!w || !h) return;
+    canvas.width = Math.round(w * ratio); canvas.height = Math.round(h * ratio);
+    c.scale(canvas.width / view.width, canvas.height / view.height);
+    c.translate(-view.x, -view.y);
+    c.clip(path);
+    c.setTransform(ratio, 0, 0, ratio, 0, 0);
+    c.fillStyle = waterInk(c, w, h);
+    c.fillRect(0, 0, w, h);
+  }).observe(box);
 }
 
 // Everything that moves is on the clock of the page, and only while it is on screen. A phone gets 30 pictures a second.
@@ -32,7 +47,7 @@ function add(canvas, it) {
 }
 
 // at(i, j) gives [how long 0..1, how dark 0..3, shift in cells].
-function marks(it, cw, ch, thick, at, ink = color.wave) {
+function marks(it, cw, ch, thick, at) {
   const { c, w, h } = it, cols = Math.ceil(w / cw), rows = Math.floor(h / ch), paths = TONES.map(() => new Path2D());
   for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
     const m = at(i, j, cols, rows);
@@ -40,7 +55,7 @@ function marks(it, cw, ch, thick, at, ink = color.wave) {
     const long = Math.min(1, m[0]) * (cw - 3);
     paths[clamp(Math.round(m[1]), 0, 3)].rect(i * cw + (cw - long) / 2 + (m[2] ?? 0) * cw, j * ch + (ch - thick) / 2, long, thick);
   }
-  c.fillStyle = ink;
+  c.fillStyle = it.ink;
   paths.forEach((p, k) => { c.globalAlpha = TONES[k]; c.fill(p); });
   c.globalAlpha = 1;
 }
@@ -72,6 +87,7 @@ const swell = (u, v, t) => Math.sin(u * 8.2 + t * 0.55 + v * 2.6) * 0.5 + Math.s
 // The sea under the window. It begins under the stroke and thins out with depth.
 function sea(canvas) {
   const it = add(canvas, {
+    fit() { this.ink = waterInk(this.c, this.w, this.h); },
     draw(t) {
       const { c, w, h } = it, water = document.querySelector(".water").clientHeight, wide = Math.max(w, 760), cw = w < 700 ? 13 : 17, ch = w < 700 ? 8 : 9;
       c.clearRect(0, 0, w, h);
@@ -90,7 +106,7 @@ function sea(canvas) {
 }
 
 export default function start(reduced) {
-  still = reduced; colors();
+  still = reduced;
+  brush(document.querySelector(".water"));
   sea(document.getElementById("sea"));
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { colors(); for (const it of all.values()) it.draw(it.t, 0); });
 }
